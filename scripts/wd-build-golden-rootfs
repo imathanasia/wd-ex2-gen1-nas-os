@@ -21,11 +21,10 @@ done
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 FIX="$HERE/wd-fix-fstab"
-[ -x "$FIX" ] || FIX="sh $FIX"
 KERNEL=6.12.117-wdnas
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 SALT=wd-ex2-golden
-HASH=$(openssl passwd -6 -salt "$SALT" wdnas2026)
+HASH=$(printf '%s\n' wdnas2026 | openssl passwd -6 -salt "$SALT" -stdin)
 
 if [ -f "$SRC.sha256" ]; then
   WANT=$(cut -d' ' -f1 "$SRC.sha256")
@@ -46,7 +45,7 @@ esac
 [ -f "$WORK/etc/fstab" ] || printf '%s\n' \
   'LABEL=nas /srv/nas ext4 defaults,nofail,x-systemd.device-timeout=10s 0 2' \
   > "$WORK/etc/fstab"
-$FIX "$WORK/etc/fstab"
+sh "$FIX" "$WORK/etc/fstab"
 
 mkdir -p "$WORK/etc/wd"
 printf 'golden=%s\nkernel=%s\n' "$STAMP" "$KERNEL" > "$WORK/etc/wd/golden-version"
