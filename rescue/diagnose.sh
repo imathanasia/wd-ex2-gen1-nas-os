@@ -95,6 +95,7 @@ cat > "$STATUS" <<EOF
 "network":{"ip":"$(esc "${IP:-}")","gw":"$(esc "${GW:-}")"},
  "storage":{"root":"$(esc "${ROOT:-}")","md0":"$(esc "$RAID")","mtd":${MTD:-0},"usb_devices":${USBN:-0}},
  "boot":{"mode":"$(esc "$BOOT_MODE")","stage":"$(esc "$BOOT_STAGE")","selected":"$(esc "$BOOT_SELECTED")","reason":"$(esc "$BOOT_REASON")"},
+ "ssh":{"auth":"password","root_login":"enabled"},
 
 "tests":{"serial":"ok","backchannel":"ok","nand":"$( [ "$MTD" -gt 0 ] 2>/dev/null && echo ok || echo probe-error )","fan":"$( [ -n "$FAN" ] && echo ok || echo unknown )"},
 "artifacts":{},"last_error":"$(esc "${ERR:-}")",

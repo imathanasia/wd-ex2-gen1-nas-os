@@ -29,14 +29,14 @@ Logins in the demo build. Change all of them before exposing the box:
 
 | Service | Default |
 |---|---|
-| SSH / Linux | `root` / `1234` |
+| SSH / Linux | `root` / `wdnas2026` |
 | Samba share `nas` | `nas` / `1234` |
 | FileBrowser `:8080` | `admin` / `WdNas2026Admin` |
 | AdGuard Home `:3000` | `admin` / `WdNasGuard2026` |
 | Service switch API `:8081` | `admin` / `WdNasControl2026` |
 | Transmission `:9091` | `nas` / `1234` |
 | Syncthing `:8384` | no GUI password yet; set one in Actions, Settings, GUI |
-| Rescue SSH | key only, no password; your public key must be installed |
+| Rescue SSH | `root` / `wdnas2026` — no key needed |
 
 Change Linux password with `passwd`. Change Samba with `smbpasswd -a nas`.
 FileBrowser needs its service stopped before its user database is edited.
