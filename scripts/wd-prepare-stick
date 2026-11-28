@@ -1,0 +1,103 @@
+#!/bin/sh
+set -eu
+
+DEVICE=
+TARBALL=
+SHASUM=
+CONFIRM=
+
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    --device)
+      [ "$#" -ge 2 ] || { echo "missing --device" >&2; exit 1; }
+      DEVICE=$2; shift 2 ;;
+    --tarball)
+      [ "$#" -ge 2 ] || { echo "missing --tarball" >&2; exit 1; }
+      TARBALL=$2; shift 2 ;;
+    --sha256)
+      [ "$#" -ge 2 ] || { echo "missing --sha256" >&2; exit 1; }
+      SHASUM=$2; shift 2 ;;
+    --confirm)
+      [ "$#" -ge 2 ] || { echo "missing --confirm" >&2; exit 1; }
+      CONFIRM=$2; shift 2 ;;
+    *)
+      echo "unknown argument: $1" >&2; exit 1 ;;
+  esac
+done
+
+[ "$CONFIRM" = ERASE ] || { echo "confirmation must be exactly ERASE" >&2; exit 1; }
+[ -n "$DEVICE" ] || { echo "missing --device" >&2; exit 1; }
+[ -n "$TARBALL" ] || { echo "missing --tarball" >&2; exit 1; }
+
+case "$DEVICE" in
+  /dev/sd[a-z]) ;;
+  *) echo "refusing non-disk device: $DEVICE" >&2; exit 1 ;;
+esac
+if [ "${WD_TEST_DEVICE:-0}" != 1 ] && [ ! -b "$DEVICE" ]; then
+  echo "not a block device: $DEVICE" >&2
+  exit 1
+fi
+if grep -qsF "$DEVICE" /proc/mounts 2>/dev/null; then
+  echo "device is mounted: $DEVICE" >&2
+  exit 1
+fi
+if grep -qsF "${DEVICE##*/}" /proc/mdstat 2>/dev/null; then
+  echo "device is a RAID member: $DEVICE" >&2
+  exit 1
+fi
+
+case "$TARBALL" in
+  /*) [ -f "$TARBALL" ] || { echo "tarball not found: $TARBALL" >&2; exit 1; } ;;
+  https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/*) ;;
+  *) echo "source must be a local path or the project release URL" >&2; exit 1 ;;
+esac
+
+SUMFILE=${SHASUM:-$TARBALL.sha256}
+if [ -f "$SUMFILE" ]; then
+  WANT=$(cut -d' ' -f1 "$SUMFILE")
+  GOT=$(sha256sum "$TARBALL" | cut -d' ' -f1)
+  [ "$WANT" = "$GOT" ] || { echo "source SHA-256 mismatch" >&2; exit 1; }
+fi
+
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+FIX=${WD_FIX_FSTAB:-$HERE/wd-fix-fstab}
+MNT=${WD_MOUNT_DIR:-/mnt/wd-prepare.$$}
+PART=${DEVICE}1
+
+echo "preparing $DEVICE from $TARBALL"
+dd if=/dev/zero of="$DEVICE" bs=1M count=2 2>/dev/null
+printf 'o\nn\np\n1\n\n\nw\n' | fdisk "$DEVICE" >/dev/null 2>&1
+mke2fs -F -t ext4 -L rootfs "$PART" >/dev/null 2>&1
+mkdir -p "$MNT"
+mount "$PART" "$MNT"
+
+case $(od -An -tx1 -N6 "$TARBALL" 2>/dev/null | tr -d ' \n') in
+  fd377a585a00*) tar -C "$MNT" -xJf "$TARBALL" ;;
+  1f8b*)         tar -C "$MNT" -xzf "$TARBALL" ;;
+  *)             tar -C "$MNT" -xf "$TARBALL" ;;
+esac
+
+if [ -x "$FIX" ]; then
+  "$FIX" "$MNT/etc/fstab" >/dev/null 2>&1 || true
+else
+  sh "$FIX" "$MNT/etc/fstab" >/dev/null 2>&1 || true
+fi
+
+if [ -f "$MNT/etc/shadow" ]; then
+  HASH=$(printf '%s\n' wdnas2026 | openssl passwd -6 -salt wd-ex2-golden -stdin)
+  awk -v h="$HASH" 'BEGIN { FS=OFS=":" } $1 == "root" { $2=h } { print }' \
+    "$MNT/etc/shadow" > "$MNT/etc/shadow.new"
+  mv "$MNT/etc/shadow.new" "$MNT/etc/shadow"
+  chmod 600 "$MNT/etc/shadow"
+fi
+
+AVAIL=$(df -k "$MNT" 2>/dev/null | awk 'NR == 2 { print $4 }')
+[ "${AVAIL:-0}" -ge 131072 ] || {
+  echo "not enough free space after extraction: ${AVAIL:-unknown} KiB" >&2
+  umount "$MNT" 2>/dev/null || true
+  exit 1
+}
+
+sync
+umount "$MNT"
+echo "ready: $PART (LABEL=rootfs), password wdnas2026, sha256 ${WANT:-not-supplied}"
