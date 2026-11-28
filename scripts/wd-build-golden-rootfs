@@ -1,0 +1,84 @@
+#!/bin/sh
+set -eu
+
+SRC=
+OUT=
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    --source)
+      [ "$#" -ge 2 ] || { echo "missing value for --source" >&2; exit 1; }
+      SRC=$2; shift 2 ;;
+    --out)
+      [ "$#" -ge 2 ] || { echo "missing value for --out" >&2; exit 1; }
+      OUT=$2; shift 2 ;;
+    *)
+      echo "unknown argument: $1" >&2; exit 1 ;;
+  esac
+done
+[ -n "$SRC" ] || { echo "usage: wd-build-golden-rootfs --source <tarball> --out <dir>" >&2; exit 1; }
+[ -n "$OUT" ] || { echo "usage: wd-build-golden-rootfs --source <tarball> --out <dir>" >&2; exit 1; }
+[ -f "$SRC" ] || { echo "source not found: $SRC" >&2; exit 1; }
+
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+FIX="$HERE/wd-fix-fstab"
+[ -x "$FIX" ] || FIX="sh $FIX"
+KERNEL=6.12.117-wdnas
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+SALT=wd-ex2-golden
+HASH=$(openssl passwd -6 -salt "$SALT" wdnas2026)
+
+if [ -f "$SRC.sha256" ]; then
+  WANT=$(cut -d' ' -f1 "$SRC.sha256")
+  GOT=$(sha256sum "$SRC" | cut -d' ' -f1)
+  [ "$WANT" = "$GOT" ] || { echo "source SHA-256 mismatch" >&2; exit 1; }
+fi
+
+mkdir -p "$OUT"
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/wd-golden.XXXXXX")
+trap 'rm -rf "$WORK"' EXIT HUP INT TERM
+
+case $(od -An -tx1 -N6 "$SRC" | tr -d ' \n') in
+  fd377a585a00*) tar -C "$WORK" -xJf "$SRC" ;;
+  1f8b*)         tar -C "$WORK" -xzf "$SRC" ;;
+  *)             tar -C "$WORK" -xf "$SRC" ;;
+esac
+
+[ -f "$WORK/etc/fstab" ] || printf '%s\n' \
+  'LABEL=nas /srv/nas ext4 defaults,nofail,x-systemd.device-timeout=10s 0 2' \
+  > "$WORK/etc/fstab"
+$FIX "$WORK/etc/fstab"
+
+mkdir -p "$WORK/etc/wd"
+printf 'golden=%s\nkernel=%s\n' "$STAMP" "$KERNEL" > "$WORK/etc/wd/golden-version"
+
+if [ -f "$WORK/etc/shadow" ]; then
+  awk -v h="$HASH" 'BEGIN { FS=OFS=":" } $1 == "root" { $2=h } { print }' \
+    "$WORK/etc/shadow" > "$WORK/etc/shadow.new"
+  if ! awk -F: '$1 == "root" { found=1 } END { exit(found ? 0 : 1) }' "$WORK/etc/shadow"; then
+    printf 'root:%s:19000:0:99999:7:::\n' "$HASH" >> "$WORK/etc/shadow.new"
+  fi
+  mv "$WORK/etc/shadow.new" "$WORK/etc/shadow"
+else
+  printf 'root:%s:19000:0:99999:7:::\n' "$HASH" > "$WORK/etc/shadow"
+fi
+chmod 600 "$WORK/etc/shadow"
+
+rm -f "$WORK"/etc/ssh/ssh_host_* "$WORK/etc/machine-id" \
+  "$WORK/var/lib/dbus/machine-id" 2>/dev/null || true
+rm -f "$WORK"/etc/wireguard/*.key 2>/dev/null || true
+rm -f "$WORK"/etc/NetworkManager/system-connections/*.nmconnection 2>/dev/null || true
+
+NAME=wd-golden-$STAMP.tar.xz
+TARGET=$OUT/$NAME
+tar -C "$WORK" --numeric-owner -cJf "$TARGET" .
+sha256sum "$TARGET" > "$TARGET.sha256"
+{
+  echo "golden=$STAMP"
+  echo "kernel=$KERNEL"
+  echo "source=$SRC"
+  echo "source_sha256=$(cut -d' ' -f1 "$SRC.sha256" 2>/dev/null || echo not-supplied)"
+  echo "output=$NAME"
+  echo "password_note=root password set to documented default; change before exposing"
+} > "$OUT/$NAME.report.txt"
+
+echo "$TARGET"

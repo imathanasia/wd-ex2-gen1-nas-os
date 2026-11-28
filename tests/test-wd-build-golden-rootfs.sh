@@ -1,0 +1,49 @@
+#!/bin/sh
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+BUILD="$ROOT/scripts/wd-build-golden-rootfs"
+FIX="$ROOT/scripts/wd-fix-fstab"
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+KERNEL=6.12.117-wdnas
+PASS=0
+
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+
+mkdir -p "$TMP/base/etc" "$TMP/base/lib/modules/$KERNEL" "$TMP/out"
+echo 12 > "$TMP/base/etc/debian_version"
+echo 'UUID=stale / ext4 defaults 0 1' > "$TMP/base/etc/fstab"
+echo 'root:!:19000:0:99999:7:::' > "$TMP/base/etc/shadow"
+: > "$TMP/base/lib/modules/$KERNEL/modules.dep"
+tar -C "$TMP/base" -cf "$TMP/base.tar" .
+
+sh "$BUILD" --source "$TMP/base.tar" --out "$TMP/out" || fail "builder exited non-zero"
+
+OUT=$(find "$TMP/out" -name 'wd-golden-*.tar.xz' -type f | head -n 1)
+[ -n "$OUT" ] || fail "no golden tarball emitted"
+[ -f "$OUT.sha256" ] || fail "no sha256 sidecar"
+WANT=$(cut -d' ' -f1 "$OUT.sha256")
+GOT=$(sha256sum "$OUT" | cut -d' ' -f1)
+[ "$WANT" = "$GOT" ] || fail "sha256 sidecar mismatch"
+PASS=$((PASS + 1))
+
+mkdir -p "$TMP/check"
+tar -C "$TMP/check" -xf "$OUT"
+
+if awk '$2 == "/" { found=1 } END { exit(found ? 0 : 1) }' "$TMP/check/etc/fstab"; then
+  fail "golden fstab still has a root line"
+fi
+PASS=$((PASS + 1))
+
+HASH=$(openssl passwd -6 -salt wd-ex2-golden wdnas2026)
+grep -q "^root:$HASH:" "$TMP/check/etc/shadow" || fail "root password hash is not wdnas2026"
+PASS=$((PASS + 1))
+
+grep -q "$KERNEL" "$TMP/check/etc/wd/golden-version" || fail "golden-version missing kernel"
+PASS=$((PASS + 1))
+
+echo "PASS: $PASS cases"
