@@ -2,7 +2,7 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
-BUILD="$ROOT/scripts/wd-build-golden-rootfs"
+BUILD=${BUILD:-$ROOT/scripts/wd-build-golden-rootfs}
 FIX="$ROOT/scripts/wd-fix-fstab"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
@@ -21,7 +21,7 @@ echo 'root:!:19000:0:99999:7:::' > "$TMP/base/etc/shadow"
 : > "$TMP/base/lib/modules/$KERNEL/modules.dep"
 tar -C "$TMP/base" -cf "$TMP/base.tar" .
 
-sh "$BUILD" --source "$TMP/base.tar" --out "$TMP/out" || fail "builder exited non-zero"
+"$BUILD" --source "$TMP/base.tar" --out "$TMP/out" || fail "builder exited non-zero"
 
 OUT=$(find "$TMP/out" -name 'wd-golden-*.tar.xz' -type f | head -n 1)
 [ -n "$OUT" ] || fail "no golden tarball emitted"
@@ -44,6 +44,20 @@ grep -q "^root:$HASH:" "$TMP/check/etc/shadow" || fail "root password hash is no
 PASS=$((PASS + 1))
 
 grep -q "$KERNEL" "$TMP/check/etc/wd/golden-version" || fail "golden-version missing kernel"
+PASS=$((PASS + 1))
+
+mkdir -p "$TMP/bin" "$TMP/out2"
+REAL_OPENSSL=$(command -v openssl)
+cat > "$TMP/bin/openssl" <<EOF
+#!/bin/sh
+for a in "\$@"; do
+  [ "\$a" = wdnas2026 ] && exit 99
+done
+exec "$REAL_OPENSSL" "\$@"
+EOF
+chmod +x "$TMP/bin/openssl"
+PATH="$TMP/bin:$PATH" "$BUILD" --source "$TMP/base.tar" --out "$TMP/out2" \
+  || fail "password appeared in openssl argv"
 PASS=$((PASS + 1))
 
 echo "PASS: $PASS cases"
