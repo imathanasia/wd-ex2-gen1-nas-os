@@ -46,3 +46,6 @@ docs/banner.html
 logs/
 notes/
 PROJECT-HANDOFF.md
+
+# local worktrees
+.worktrees/
