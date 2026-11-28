@@ -62,10 +62,15 @@ select,input[type=text],#confirm{flex:1;min-width:160px;padding:9px 11px;border:
    <div class=install><h2 data-i18n=install>Install</h2>
     <div class=row><label data-i18n=ostarget>OS target (USB stick recommended)</label><select id=os></select></div>
     <div class=row><label data-i18n=datadisk>Data disk(s) for RAID1 (optional)</label><select id=data><option value="">— none —</option></select></div>
-    <div class=row><label><input type=checkbox id=raid> <span data-i18n=raidopt>create RAID1 on the data disks</span></label></div>
-    <div class=row><label><span data-i18n=confirmlbl>Type</span> <code>ERASE</code> <span data-i18n=confirm2>to confirm</span></label><input id=confirm placeholder=ERASE autocomplete=off></div>
-    <div class=row><button class=btn id=dry data-i18n=dry>Dry run (no writes)</button><button class="btn primary danger" id=go data-i18n=go>Install</button></div>
-    <pre id=out class=out></pre>
+     <div class=row><label><input type=checkbox id=raid> <span data-i18n=raidopt>create RAID1 on the data disks</span></label></div>
+     <div class=row><label>Use existing ext4 partition (no wipe)</label><input type=checkbox id=existing></div>
+     <div class=row><label>Dry run (no writes)</label><input type=checkbox id=drymode></div>
+     <div class=row><label>User</label><input id=user value=admin autocomplete=username></div>
+     <div class=row><label>Password</label><input id=pass type=password autocomplete=current-password></div>
+     <div class=row><label data-i18n=confirmlbl>Type</span> <code>ERASE</code> <span data-i18n=confirm2>to confirm</span></label><input id=confirm placeholder=ERASE autocomplete=off></div>
+     <div class=row><button class=btn id=dry data-i18n=dry>Dry run (no writes)</button><button class="btn primary danger" id=go data-i18n=go>Install</button></div>
+     <pre id=out class=out></pre><pre id=state class=out></pre>
+
    </div>
   </div>
   <div class=foot><span>Custom build by ImAthanasia · build: EX2-Gen1-v1</span><span><a href="https://github.com/ImAthanasia">GitHub ↗</a> · setup mode</span></div>
@@ -115,11 +120,15 @@ async function load(){const el=document.getElementById('list');el.innerHTML=`<di
   if(!disks.length){el.innerHTML=`<div class=empty>${t('nodisk')}</div>`;fill();return;}
   el.innerHTML=disks.map(d=>`<div class=dev><code>/dev/${safeText(d.n)}</code><span>${safeText(d.sz)}</span></div>`).join('');fill();
  }catch(e){el.innerHTML=`<div class=empty>${t('unavail')}</div>`;disks=[];fill();}}
-async function run(dry){const q=new URLSearchParams({os:document.getElementById('os').value,data:document.getElementById('data').value,raid:document.getElementById('raid').checked?'1':'0',confirm:document.getElementById('confirm').value,dry:dry?'1':'0'});
+const authHeader=()=>'Basic '+btoa(document.getElementById('user').value+':'+document.getElementById('pass').value);
+async function run(dry){const q=new URLSearchParams({os:document.getElementById('os').value,data:document.getElementById('data').value,raid:document.getElementById('raid').checked?'1':'0',existing:document.getElementById('existing').checked?'1':'0',confirm:document.getElementById('confirm').value,dry:dry?'1':'0'});
  const out=document.getElementById('out');out.style.display='block';out.textContent=t('working');
- try{const r=await fetch('/cgi-bin/install',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:q.toString()});
+ try{const r=await fetch('/cgi-bin/install',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','Authorization':authHeader()},body:q.toString()});
   const ct=r.headers.get('content-type')||'';if(!r.ok||/html|xml/i.test(ct))throw new Error('HTTP '+r.status);
   const body=await r.text();out.textContent=/^<|<!DOCTYPE/i.test(body)?t('installerr'):body;
  }catch(e){out.textContent=t('installerr')+' ('+(e.message||'')+')';}}
-document.getElementById('dry').onclick=()=>run(true);document.getElementById('go').onclick=()=>run(false);applyLang();setInterval(load,5000);
+async function pollState(){try{document.getElementById('state').textContent=await getText('/install.state');}catch(e){}}
+document.getElementById('dry').onclick=()=>run(true);
+document.getElementById('go').onclick=()=>run(document.getElementById('drymode').checked);
+applyLang();setInterval(load,5000);setInterval(pollState,2000);
 </script></body></html>

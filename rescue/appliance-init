@@ -150,6 +150,7 @@ EOF
 $BB httpd -p 80 -h /www 2>/dev/null && echo "setup UI: http://${IP:-<ip>}/"
 $BB httpd -p 8098 -h /www 2>/dev/null && echo "status:   http://${IP:-<ip>}:8098/disks.txt"
 $BB ln -sf /run/wd/backchannel/status.json /www/status.json 2>/dev/null
+$BB ln -sf /run/wd/install.state /www/install.state 2>/dev/null
 [ -e /run/wd/backchannel/status.json ] || \
   echo '{"schema":"wd-backchannel/1","mode":"setup","stage":"waiting"}' > /run/wd/backchannel/status.json
 
