@@ -264,6 +264,12 @@ Then open the dashboard at `http://<nas-ip>/`.
 - Installer refuses target: it is mounted, is the running root, is mtd, or is a
   RAID member.
 - Clock wrong: the RTC battery is dead; setup mode syncs UTC from HTTP `Date:`.
+- SSH password rejected: the rootfs was built from a live NAS. The password hash in
+  /etc/shadow may differ from the documented default (1234). Reset once via serial:
+  `setenv bootargs console=ttyS0,115200 root=PARTUUID=b07640b0-01 rootwait rw init=/bin/bash`
+  → `bootm 0xa00000` → `passwd` → `reboot`. After that, SSH works normally.
+- USB3 stick not enumerating: cold power cycle (unplug 10 s, replug) with stick inserted.
+  U-Boot EHCI cannot see USB3 sticks; Linux xHCI can. Try the other port.
 
 ## Safety
 
