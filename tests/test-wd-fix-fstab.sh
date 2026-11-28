@@ -41,4 +41,8 @@ grep -q 'nofail,x-systemd.device-timeout=10s' "$TMP/D" || fail "D: missing nofai
 grep -q '^LABEL=nas /srv/nas ext4 ' "$TMP/D" || fail "D: data line changed too much"
 PASS=$((PASS + 1))
 
+run_case E '# / was on UUID=1111-2222 during installation'
+grep -q '^# / was on UUID=1111-2222' "$TMP/E" || fail "E: comment line was removed"
+PASS=$((PASS + 1))
+
 echo "PASS: $PASS cases"
