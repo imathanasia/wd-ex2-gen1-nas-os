@@ -81,12 +81,21 @@ df -h 2>/dev/null | while read -r l; do ok "df: $l"; done
 # Recent kernel errors
 [ -n "$ERR" ] && warn "last kernel error: $ERR"
 
+# Boot decision from the appliance, if present
+BOOT_MODE=${BOOT_MODE:-$( [ -f /run/wd/boot-decision.json ] && echo appliance || echo setup )}
+BOOT_STAGE=${BOOT_STAGE:-ready}
+BOOT_REASON=$(cat /run/wd/boot-reason 2>/dev/null || echo none)
+BOOT_SELECTED=$(sed -n 's/.*"selected":"\([^"]*\)".*/\1/p' /run/wd/boot-decision.json 2>/dev/null | head -n 1)
+[ -n "$BOOT_SELECTED" ] || BOOT_SELECTED=none
+
 # JSON status (flat, shell-generated; no secrets)
 cat > "$STATUS" <<EOF
 {"schema":"wd-backchannel/1","host":"$(hostname 2>/dev/null || echo wdmycloud)","mode":"$(esc "$MODE")","stage":"ready",
 "kernel":"$(esc "$K")","uptime_s":${UP:-0},
 "network":{"ip":"$(esc "${IP:-}")","gw":"$(esc "${GW:-}")"},
-"storage":{"root":"$(esc "${ROOT:-}")","md0":"$(esc "$RAID")","mtd":${MTD:-0},"usb_devices":${USBN:-0}},
+ "storage":{"root":"$(esc "${ROOT:-}")","md0":"$(esc "$RAID")","mtd":${MTD:-0},"usb_devices":${USBN:-0}},
+ "boot":{"mode":"$(esc "$BOOT_MODE")","stage":"$(esc "$BOOT_STAGE")","selected":"$(esc "$BOOT_SELECTED")","reason":"$(esc "$BOOT_REASON")"},
+
 "tests":{"serial":"ok","backchannel":"ok","nand":"$( [ "$MTD" -gt 0 ] 2>/dev/null && echo ok || echo probe-error )","fan":"$( [ -n "$FAN" ] && echo ok || echo unknown )"},
 "artifacts":{},"last_error":"$(esc "${ERR:-}")",
 "remediation":["check serial and USB rootfs","verify md0 read-only","use U-Boot TFTP to reflash if needed"]}

@@ -1,0 +1,78 @@
+#!/bin/sh
+set -u
+
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+ROOTS=
+KERNEL=
+
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    --root)
+      [ "$#" -ge 2 ] || { echo '{"valid":false,"reason":"bad-args"}' ; exit 1; }
+      if [ -z "$ROOTS" ]; then ROOTS=$2; else ROOTS="$ROOTS
+$2"; fi
+      shift 2 ;;
+    --kernel)
+      [ "$#" -ge 2 ] || { echo '{"valid":false,"reason":"bad-args"}' ; exit 1; }
+      KERNEL=$2; shift 2 ;;
+    *)
+      echo '{"valid":false,"reason":"bad-args"}'; exit 1 ;;
+  esac
+done
+[ -n "$ROOTS" ] || { echo '{"valid":false,"reason":"bad-args"}'; exit 1; }
+[ -n "$KERNEL" ] || { echo '{"valid":false,"reason":"bad-args"}'; exit 1; }
+
+TMPLIST=$(mktemp "${TMPDIR:-/tmp}/wd-probe.XXXXXX")
+trap 'rm -f "$TMPLIST"' EXIT HUP INT TERM
+FIRST_REASON=unknown
+OLDIFS=$IFS
+IFS='
+'
+for root in $ROOTS; do
+  reason=ok
+  [ -f "$root/etc/debian_version" ] || reason=no-debian-version
+  if [ "$reason" = ok ]; then
+    if [ -x "$root/sbin/init" ] || [ -x "$root/usr/sbin/init" ]; then
+      :
+    else
+      reason=missing-init
+    fi
+  fi
+  if [ "$reason" = ok ] && [ ! -d "$root/lib/modules/$KERNEL" ]; then
+    reason=wrong-modules
+  fi
+  fstab_state=portable
+  if [ "$reason" = ok ] && [ -f "$root/etc/fstab" ]; then
+    if [ ! -r "$root/etc/fstab" ]; then
+      reason=bad-fstab
+    elif awk '$2 == "/" { found=1 } END { exit(found ? 0 : 1) }' "$root/etc/fstab"; then
+      fstab_state=needs-fix
+    fi
+  fi
+  [ "$reason" = ok ] || { [ "$FIRST_REASON" = unknown ] && FIRST_REASON=$reason; continue; }
+
+  priority=0
+  [ "$(cat "$root/etc/wd/boot-priority" 2>/dev/null)" = 1 ] && priority=1
+  printf '%s|%s|%s\n' "$priority" "$fstab_state" "$root" >> "$TMPLIST"
+done
+IFS=$OLDIFS
+
+if [ ! -s "$TMPLIST" ]; then
+  printf '{"valid":false,"reason":"%s","candidates":"","selected":"","fstab":"unknown","modules":"unknown"}\n' "$FIRST_REASON"
+  exit 1
+fi
+
+sort -t'|' -k1,1nr -k3,3 "$TMPLIST" > "$TMPLIST.sorted"
+SELECTED=$(awk -F'|' 'NR == 1 { print $3 }' "$TMPLIST.sorted")
+FSTAB_STATE=$(awk -F'|' 'NR == 1 { print $2 }' "$TMPLIST.sorted")
+CANDIDATES=$(awk -F'|' '{ printf "%s%s", (NR == 1 ? "" : ","), $3 }' "$TMPLIST.sorted")
+
+esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+E_CANDIDATES=$(esc "$CANDIDATES")
+E_SELECTED=$(esc "$SELECTED")
+E_FSTAB=$(esc "$FSTAB_STATE")
+E_KERNEL=$(esc "$KERNEL")
+
+printf '{"valid":true,"reason":"ok","candidates":"%s","selected":"%s","fstab":"%s","modules":"%s present"}\n' \
+  "$E_CANDIDATES" "$E_SELECTED" "$E_FSTAB" "$E_KERNEL"
+exit 0
