@@ -31,11 +31,11 @@ trap 'rm -f "$tmp"' EXIT HUP INT TERM
 awk '
   BEGIN { OFS=" " }
   {
-    if ($2 == "/") next
     if ($0 ~ /^[[:space:]]*(#|$)/ || NF < 4 || $3 != "ext4") {
       print
       next
     }
+    if ($2 == "/") next
     opts=$4
     add=""
     if (opts !~ /(^|,)nofail(,|$)/) add=add (add == "" ? "" : ",") "nofail"
