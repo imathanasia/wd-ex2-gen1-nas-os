@@ -158,7 +158,7 @@ $BB ln -sf /run/wd/install.state /www/install.state 2>/dev/null
 $BB chown -R 0:0 /root 2>/dev/null; $BB chmod 700 /root /root/.ssh 2>/dev/null
 if [ -x /usr/sbin/dropbear ]; then
   $BB mkdir -p /etc/dropbear 2>/dev/null
-  /usr/sbin/dropbear -R -s -p 22 2>/dev/null && echo "ssh: key-only on ${IP:-?}:22"
+  /usr/sbin/dropbear -R -p 22 2>/dev/null && echo "ssh: password login on ${IP:-?}:22 (root/wdnas2026)"
 fi
 
 echo ""

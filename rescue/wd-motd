@@ -86,6 +86,8 @@ box|*)
   ;;
 esac
 
+printf '\nCHANGE DEFAULT PASSWORD before exposing this NAS to the internet.\n' >> "$OUT" 2>/dev/null || true
+
 if [ -z "${WD_MOTD_OUT:-}" ]; then
   cp -f "$OUT" /etc/issue 2>/dev/null || true
   printf '  login: root\n\n' >> /etc/issue 2>/dev/null
