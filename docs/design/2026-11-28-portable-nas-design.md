@@ -114,7 +114,7 @@ Verified from primary sources or local observations:
 - Renesas uPD720202/D720202 needs firmware (`renesas_usb_fw.mem`) on kernels
   after 5.8 in many deployments; reset and power sequencing matter. No
   EX2-Gen1-specific reset GPIO is present in the current DTS. Sources:
-  `https://community.renesas.com/analog-products/f/interface/59125/upd720202---not-correctly-initializing-at-boot-but-firmware-update-working-and-manual-driver-binding-working-as-well`,
+  `https://community.renesas.com/analog-products/f/interface/59125/upd720202---not-correctly-initializing-at-boot-but-firmware-update-working-and-manual-driver-binding-working-as-well/rss?ContentTypeId=0`,
   `https://github.com/open-astro/uPD72020x`,
   `https://lwn.net/Articles/815821/`. Status: relevant but not proven as the
   current EX2 failure.
@@ -345,3 +345,27 @@ does not restore the Renesas endpoint, a separate spike is needed for firmware
 placement/reset sequencing before hardware acceptance can pass.
 
 No implementation happens until this design is approved.
+
+## Research addendum (2026-11-28)
+
+- Wayback restored the eTeknix EX2 teardown:
+  `https://web.archive.org/web/20140713205135/http://www.eteknix.com/western-digital-ex2-2-bay-8tb-my-cloud-nas-review/2/`.
+  It confirms Armada 370, 512 MB DDR3, two SuperSpeed USB ports, 88E1518,
+  35 mm fan and a small NAND. It does not name the USB3 bridge.
+- The Renesas community page blocks ordinary HTTP clients. Its read-only RSS
+  feed is reachable and confirms the verified fix: rename firmware to
+  `renesas_usb_fw.mem`, place it in `/lib/firmware`, and respect
+  3.3 V / 1.05 V → PONRSTB → PERSTB sequencing. No EX2-specific PERST GPIO was
+  found in English, Polish, German, Russian, Japanese or Chinese sources.
+- Armada 370 mux references identify mpp60 as `pcie(rstout)` and mpp59 as
+  gpo-only. Our DTS currently assigns mpp60 to UART1 and mpp56 to SATA2 power,
+  so a board-specific PERST/CLKREQ conflict remains possible but unproven.
+- Low-risk kernel-parameter candidates from similar boards are
+  `pcie_aspm=off` and `usbcore.autosuspend=-1`; they are not in the current
+  bootargs and are not applied by this design.
+- A boot-time PCIe remove/rescan fallback is used on some uPD72020x systems.
+  We already tried rescan and `reset_subordinate` on the current device without
+  recovering the endpoint, so this is not treated as a fix here.
+- A Russian 2025–2026 guide for EX2 / Mirror Gen1 reports that some flash drives
+  boot while others do not, reinforcing the need for two-stick verification:
+  `https://4pda.to/forum/index.php?showtopic=467828&view=findpost&p=139416208`.

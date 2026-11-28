@@ -18,7 +18,7 @@ design covers the interesting case.**
    so `root=/dev/mtdblockX` (or UBIFS) is reachable without USB.
 2. **squashfs is read-only**, perfect for an unattended appliance root; config/state go to
    a small writable layer (UBIFS volume or USB overlay).
-3. Current U-Boot bootargs use `root=PARTUUID=...`; a NAND-OS boot needs its own bootcmd
+3. Old U-Boot bootargs pinned one flash drive; a NAND-OS boot needs its own bootcmd
    (e.g. `nand read` kernel is unchanged; pass `root=/dev/mtdblock3 rootfstype=squashfs`).
    Keep the stock/USB bootcmd as the default and add the NAND-OS as a **manual/fallback
    boot path** (or U-Boot env fallback script), not the default.
