@@ -1,0 +1,73 @@
+#!/bin/sh
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+API="$ROOT/web/api/storage"
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+PART=$TMP/partitions
+MD=$TMP/mdstat
+MOUNTS=$TMP/mounts
+JOBS=$TMP/storage-jobs.json
+BIN=$TMP/bin
+mkdir -p "$BIN"
+
+cat > "$PART" <<'EOF'
+major minor  #blocks  name
+   8        0  312571224 sda
+   8        1  312568832 sda1
+   8       16    3908608 sdb
+   8       17    3907584 sdb1
+EOF
+printf 'Personalities : [raid1]\nmd0 : active raid1 sda1[0] sdb1[1]\n' > "$MD"
+: > "$MOUNTS"
+: > "$JOBS"
+
+cat > "$BIN/smartctl" <<'EOF'
+#!/bin/sh
+echo "SMART OK"
+EOF
+chmod +x "$BIN/smartctl"
+
+AUTH="Basic $(printf 'admin:WdNasControl2026' | base64 | tr -d '\n')"
+export PATH="$BIN:$PATH"
+export WD_STORAGE_TEST=1
+export WD_PROC_PARTITIONS="$PART"
+export WD_PROC_MDSTAT="$MD"
+export WD_PROC_MOUNTS="$MOUNTS"
+export WD_STORAGE_JOBS="$JOBS"
+PASS=0
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+get() {
+  OUT=$(REQUEST_METHOD=GET QUERY_STRING= HTTP_AUTHORIZATION="${1:-}" sh "$API" 2>&1) || true
+}
+post() {
+  OUT=$(printf '%s' "$1" | REQUEST_METHOD=POST QUERY_STRING= HTTP_AUTHORIZATION="$2" sh "$API" 2>&1) || true
+}
+
+get ''
+echo "$OUT" | grep -q '401' || fail "no-auth GET did not return 401: $OUT"
+PASS=$((PASS + 1))
+
+get "$AUTH"
+echo "$OUT" | grep -q '"disks"' || fail "report missing disks: $OUT"
+echo "$OUT" | grep -q '"raid"' || fail "report missing raid: $OUT"
+echo "$OUT" | grep -q '"free_kib"' || fail "report missing free_kib: $OUT"
+PASS=$((PASS + 1))
+
+post 'action=format-data&device=/dev/sdb' "$AUTH"
+echo "$OUT" | grep -q '400' || fail "missing confirmation accepted: $OUT"
+PASS=$((PASS + 1))
+
+post 'action=format-data&device=/dev/nvme0n1&confirm=ERASE' "$AUTH"
+echo "$OUT" | grep -q '400' || fail "nvme device accepted: $OUT"
+PASS=$((PASS + 1))
+
+post 'action=format-data&device=/dev/sdb&confirm=ERASE' "$AUTH"
+echo "$OUT" | grep -q '"job_id"' || fail "job id missing: $OUT"
+[ -s "$JOBS" ] || fail "job not recorded in backchannel"
+PASS=$((PASS + 1))
+
+echo "PASS: $PASS cases"

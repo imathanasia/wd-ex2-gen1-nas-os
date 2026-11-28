@@ -1,0 +1,82 @@
+#!/bin/sh
+# Storage manager CGI. GET: report. POST: {action,device,confirm}.
+set -u
+printf 'Content-Type: application/json\r\n\r\n'
+
+AUTH=${HTTP_AUTHORIZATION:-}
+case "$AUTH" in
+  Basic\ *) ENC=${AUTH#Basic } ;;
+  *) ENC= ;;
+esac
+DECODED=$(printf '%s' "$ENC" | base64 -d 2>/dev/null || true)
+if [ "$DECODED" != 'admin:WdNasControl2026' ]; then
+  printf '{"status":401,"error":"unauthorized"}\n'
+  exit 0
+fi
+
+PARTITIONS=${WD_PROC_PARTITIONS:-/proc/partitions}
+MDSTAT=${WD_PROC_MDSTAT:-/proc/mdstat}
+MOUNTS=${WD_PROC_MOUNTS:-/proc/mounts}
+JOBS=${WD_STORAGE_JOBS:-/run/wd/backchannel/storage-jobs.json}
+get_field() {
+  printf '%s\n' "$1" | tr '&' '\n' | grep -m1 "^$2=" | cut -d= -f2- \
+    | sed 's/%2C/,/g; s/%2F/\//g; s/%3D/=/g'
+}
+
+METHOD=${REQUEST_METHOD:-GET}
+if [ "$METHOD" = GET ]; then
+  DISKS=$(awk 'NR > 2 && $4 ~ /^(sd|md)/ { printf "%s%s", (NR == 3 ? "" : ","), $4 }' "$PARTITIONS" 2>/dev/null)
+  RAID=none
+  grep -q '^md0 ' "$MDSTAT" 2>/dev/null && RAID=UU
+  FREE=$(df -k /srv/nas 2>/dev/null | awk 'NR == 2 { print $4 }')
+  SMART=unknown
+  FIRST=$(printf '%s' "$DISKS" | cut -d, -f1)
+  case "$FIRST" in
+    /dev/*|sd*|md*) SMART=$(smartctl -H -n standby "/dev/$FIRST" 2>/dev/null | tail -n 1) ;;
+  esac
+  printf '{"status":200,"disks":"%s","raid":"%s","free_kib":"%s","smart":"%s"}\n' \
+    "$DISKS" "$RAID" "${FREE:-0}" "$SMART"
+  exit 0
+fi
+
+[ "$METHOD" = POST ] || { printf '{"status":400,"error":"method"}\n'; exit 0; }
+BODY=$(cat)
+ACTION=$(get_field "$BODY" action)
+DEVICE=$(get_field "$BODY" device)
+CONFIRM=$(get_field "$BODY" confirm)
+
+case "$ACTION" in
+  format-data | create-raid1 | smart-check) ;;
+  *) printf '{"status":400,"error":"action"}\n'; exit 0 ;;
+esac
+
+OLDIFS=$IFS
+IFS=,
+for dev in $DEVICE; do
+  case "$dev" in
+    /dev/sd[a-z] | /dev/md[0-9]) ;;
+    *) IFS=$OLDIFS; printf '{"status":400,"error":"device"}\n'; exit 0 ;;
+  esac
+done
+IFS=$OLDIFS
+[ -n "$DEVICE" ] || { printf '{"status":400,"error":"device"}\n'; exit 0; }
+[ "$CONFIRM" = ERASE ] || { printf '{"status":400,"error":"confirm"}\n'; exit 0; }
+
+JOB=job-$(date -u +%Y%m%dT%H%M%SZ)-$$
+if [ "${WD_STORAGE_TEST:-0}" != 1 ]; then
+  case "$ACTION" in
+    format-data)
+      mkfs.ext4 -F -L nas "$DEVICE" >/dev/null 2>&1 || {
+        printf '{"status":500,"error":"mkfs"}\n'; exit 0; } ;;
+    create-raid1)
+      mdadm --create /dev/md0 --level=1 --raid-devices=2 --run $DEVICE >/dev/null 2>&1 || {
+        printf '{"status":500,"error":"mdadm"}\n'; exit 0; } ;;
+    smart-check)
+      smartctl -H -n standby "$DEVICE" >/dev/null 2>&1 || true ;;
+  esac
+fi
+
+mkdir -p "${JOBS%/*}" 2>/dev/null || true
+printf '{"job_id":"%s","action":"%s","device":"%s","status":"queued","ts":"%s"}\n' \
+  "$JOB" "$ACTION" "$DEVICE" "$(date -u +%FT%TZ)" >> "$JOBS" 2>/dev/null || true
+printf '{"status":200,"job_id":"%s","status_text":"queued"}\n' "$JOB"
