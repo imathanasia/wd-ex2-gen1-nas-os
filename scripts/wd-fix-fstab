@@ -1,0 +1,52 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 1 ]; then
+  echo "usage: wd-fix-fstab <fstab-path>" >&2
+  exit 1
+fi
+
+f=$1
+if [ ! -f "$f" ]; then
+  echo "wd-fix-fstab: not a file: $f" >&2
+  exit 1
+fi
+if [ ! -w "$f" ]; then
+  echo "wd-fix-fstab: not writable: $f" >&2
+  exit 1
+fi
+
+case $f in
+  */*) dir=${f%/*}; [ -n "$dir" ] || dir=/ ;;
+  *)   dir=. ;;
+esac
+if [ ! -w "$dir" ]; then
+  echo "wd-fix-fstab: directory not writable: $dir" >&2
+  exit 1
+fi
+
+tmp=$dir/.wd-fix-fstab.$$
+trap 'rm -f "$tmp"' EXIT HUP INT TERM
+
+awk '
+  BEGIN { OFS=" " }
+  {
+    if ($2 == "/") next
+    if ($0 ~ /^[[:space:]]*(#|$)/ || NF < 4 || $3 != "ext4") {
+      print
+      next
+    }
+    opts=$4
+    add=""
+    if (opts !~ /(^|,)nofail(,|$)/) add=add (add == "" ? "" : ",") "nofail"
+    if (opts !~ /(^|,)x-systemd.device-timeout=[^,]+(,|$)/) \
+      add=add (add == "" ? "" : ",") "x-systemd.device-timeout=10s"
+    if (add != "") $4=opts (opts == "" ? "" : ",") add
+    print
+  }
+' "$f" > "$tmp"
+
+chmod 644 "$tmp" 2>/dev/null || true
+mv "$tmp" "$f"
+trap - EXIT HUP INT TERM
+exit 0
