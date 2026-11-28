@@ -33,6 +33,10 @@ SETUP=0
 case "$($BB cat /proc/cmdline 2>/dev/null)" in *wdnosetup=1*) SETUP=1;; esac
 [ -e /data/no-autoboot ] && SETUP=1
 
+BOOT_REASON=none
+BOOT_STAGE=probe
+$BB mkdir -p /run/wd 2>/dev/null
+
 if [ "$SETUP" = "0" ]; then
   # wait for USB/SATA block devices to enumerate (xHCI can take a few seconds)
   i=0
@@ -40,37 +44,71 @@ if [ "$SETUP" = "0" ]; then
     $BB sleep 1; $BB mdev -s 2>/dev/null; i=$((i+1))
   done
   echo "boot-manager: block devices: $($BB ls /dev/sd* 2>/dev/null | tr '\n' ' ')"
+  : > /run/wd/candidates
   for dev in /dev/sd?[0-9] /dev/sd?; do
     [ -b "$dev" ] || continue
-    if $BB mount -t ext4 -o ro "$dev" /newroot 2>/dev/null; then
-      # NOTE: /sbin/init may be an absolute symlink; use real markers
-      if [ -e /newroot/etc/debian_version ] || [ -e /newroot/usr/sbin/init ] || [ -x /newroot/init ]; then
-        klog "installed root found on $dev"
-        echo "boot-manager: installed OS on $dev -> handing off"
-        $BB umount /newroot 2>/dev/null
-        if $BB mount "$dev" /newroot 2>/dev/null; then
-          $BB mkdir -p /newroot/.oldroot /newroot/proc /newroot/sys /newroot/dev /newroot/run 2>/dev/null
-          # pivot_root works for any old root (switch_root needs an initramfs)
-          if $BB pivot_root /newroot /newroot/.oldroot 2>/dev/null; then
-            $BB cd /newroot 2>/dev/null
-            # release the old root (holds the UBI device open otherwise)
-            $BB umount -l /.oldroot 2>/dev/null
-            echo "boot-manager: pivot_root done, starting OS init"
-            exec $BB chroot . /sbin/init
-            klog "chroot exec returned"
-          fi
-          klog "pivot_root failed"
-          echo "boot-manager: pivot_root failed; rebooting into the OS via U-Boot"
-          $BB umount /newroot 2>/dev/null
-          $BB reboot -f
-        fi
-      fi
-      $BB umount /newroot 2>/dev/null
-    fi
+    $BB mount -t ext4 -o ro "$dev" /newroot 2>/dev/null || continue
+    PROBE=$(sh /rescue/wd-root-probe --root /newroot --kernel "$($BB uname -r)" 2>/dev/null)
+    case "$PROBE" in
+      *'"valid":true'*)
+        priority=0
+        [ "$($BB cat /newroot/etc/wd/boot-priority 2>/dev/null)" = 1 ] && priority=1
+        fstab_state=portable
+        case "$PROBE" in *'"fstab":"needs-fix"'*) fstab_state=needs-fix ;; esac
+        printf '%s|%s|%s\n' "$priority" "$fstab_state" "$dev" >> /run/wd/candidates
+        echo "boot-manager: candidate $dev ($fstab_state)" ;;
+      *)
+        echo "boot-manager: rejected $dev: $PROBE" ;;
+    esac
+    $BB umount /newroot 2>/dev/null
   done
-  echo "boot-manager: no installed OS found"
-  klog "no installed OS found -> setup mode"
+
+  if [ -s /run/wd/candidates ]; then
+    $BB sort -t'|' -k1,1nr -k3,3 /run/wd/candidates > /run/wd/candidates.sorted
+    IFS='|' read -r priority fstab_state dev < /run/wd/candidates.sorted
+    echo "boot-manager: selected $dev -> handing off"
+    klog "installed root found on $dev"
+    if $BB mount "$dev" /newroot 2>/dev/null; then
+      if [ "$fstab_state" = needs-fix ] && [ -f /newroot/etc/fstab ]; then
+        sh /rescue/wd-fix-fstab /newroot/etc/fstab 2>/dev/null \
+          || sh /scripts/wd-fix-fstab /newroot/etc/fstab 2>/dev/null || true
+      fi
+      $BB mkdir -p /newroot/wd-state /newroot/run/wd /run/wd 2>/dev/null
+      $BB mount -t ubifs ubi0:data /newroot/wd-state 2>/dev/null || true
+      PENDING=$($BB cat /newroot/wd-state/boot-state.json 2>/dev/null | $BB grep -c '"status":"pending"' 2>/dev/null || echo 0)
+      if [ "${PENDING:-0}" -ge 3 ]; then
+        BOOT_REASON=boot-failed-3x
+        BOOT_STAGE=failed
+        $BB umount /newroot 2>/dev/null
+      else
+        printf '{"status":"pending","selected":"%s","ts":"%s"}\n' \
+          "$dev" "$($BB date -u +%FT%TZ 2>/dev/null)" \
+          > /newroot/wd-state/boot-state.json 2>/dev/null || true
+        printf '{"mode":"appliance","stage":"pending","selected":"%s","reason":"ok"}\n' \
+          "$dev" > /run/wd/boot-decision.json
+        $BB cp -f /run/wd/boot-decision.json /newroot/run/wd/boot-decision.json 2>/dev/null || true
+        $BB mkdir -p /newroot/.oldroot /newroot/proc /newroot/sys /newroot/dev /newroot/run 2>/dev/null
+        if $BB pivot_root /newroot /newroot/.oldroot 2>/dev/null; then
+          $BB cd /newroot 2>/dev/null
+          $BB umount -l /.oldroot 2>/dev/null
+          echo "boot-manager: pivot_root done, starting OS init"
+          exec $BB chroot . /sbin/init
+          klog "chroot exec returned"
+        fi
+        klog "pivot_root failed"
+        echo "boot-manager: pivot_root failed; rebooting into the OS via U-Boot"
+        $BB umount /newroot 2>/dev/null
+        $BB reboot -f
+      fi
+    fi
+  else
+    BOOT_REASON=no-valid-root
+    BOOT_STAGE=setup
+    echo "boot-manager: no installed OS found"
+    klog "no installed OS found -> setup mode"
+  fi
 fi
+printf '%s\n' "$BOOT_REASON" > /run/wd/boot-reason 2>/dev/null || true
 
 # ---------------------------------------------------------------- setup mode
 echo "boot-manager: entering SETUP mode"
