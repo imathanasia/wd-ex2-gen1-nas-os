@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WD NAS — Storage</title>
+<style>
+body{margin:0;font:14px/1.5 system-ui,sans-serif;background:#0e1116;color:#dfe7ef}
+.wrap{max-width:960px;margin:0 auto;padding:24px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:#8fa3b8;margin-bottom:20px}
+.card{background:#151b23;border:1px solid #263241;border-radius:12px;padding:18px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px;border-bottom:1px solid #263241}
+label{display:block;margin:10px 0 4px;color:#9fb3c8}input,select{background:#0e1116;color:#dfe7ef;border:1px solid #344357;border-radius:6px;padding:7px;width:100%;box-sizing:border-box}
+button{background:#2d6cdf;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;margin-top:12px}
+button.danger{background:#b23b3b}pre{white-space:pre-wrap;background:#0e1116;border:1px solid #263241;border-radius:8px;padding:10px;color:#9fb3c8}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>WD NAS — Storage</h1>
+ <div class="sub">Disks, RAID, SMART and free space. Destructive actions require <code>ERASE</code>.</div>
+ <div class="card">
+  <label>User</label><input id="user" value="admin">
+  <label>Password</label><input id="pass" type="password">
+  <button id="refresh">Refresh</button>
+  <table id="report"><tr><th>Item</th><th>Value</th></tr></table>
+ </div>
+ <div class="card">
+  <h2>Format a data disk</h2>
+  <label>Device</label><select id="fmt-dev"></select>
+  <label>Type ERASE to confirm</label><input id="fmt-confirm" placeholder="ERASE">
+  <button class="danger" id="fmt-go">Format ext4 LABEL=nas</button>
+ </div>
+ <div class="card">
+  <h2>Create RAID1</h2>
+  <label>Two devices, comma separated</label><input id="raid-dev" placeholder="/dev/sdb,/dev/sdc">
+  <label>Type ERASE to confirm</label><input id="raid-confirm" placeholder="ERASE">
+  <button class="danger" id="raid-go">Create RAID1</button>
+ </div>
+ <div class="card">
+  <h2>SMART check</h2>
+  <label>Device</label><select id="smart-dev"></select>
+  <button id="smart-go">Run SMART check</button>
+ </div>
+ <pre id="out"></pre>
+</div>
+<script>
+const auth=()=>'Basic '+btoa(document.getElementById('user').value+':'+document.getElementById('pass').value);
+const out=document.getElementById('out');
+async function api(body){const r=await fetch('/api/storage',{method:'POST',headers:{'Authorization':auth(),'Content-Type':'application/x-www-form-urlencoded'},body});return r.text();}
+async function refresh(){const r=await fetch('/api/storage',{headers:{'Authorization':auth()}});if(!r.ok){out.textContent='HTTP '+r.status;return;}
+ const d=await r.json();const rows=Object.entries(d).map(([k,v])=>`<tr><td>${k}</td><td>${String(v).replace(/</g,'&lt;')}</td></tr>`).join('');
+ document.getElementById('report').innerHTML='<tr><th>Item</th><th>Value</th></tr>'+rows;
+ const devs=String(d.disks||'').split(',').filter(Boolean);
+ for(const id of ['fmt-dev','smart-dev']){const s=document.getElementById(id);s.innerHTML=devs.map(x=>`<option value="/dev/${x}">/dev/${x}</option>`).join('');}}
+ document.getElementById('refresh').onclick=refresh;
+document.getElementById('fmt-go').onclick=async()=>out.textContent=await api(new URLSearchParams({action:'format-data',device:document.getElementById('fmt-dev').value,confirm:document.getElementById('fmt-confirm').value}));
+document.getElementById('raid-go').onclick=async()=>out.textContent=await api(new URLSearchParams({action:'create-raid1',device:document.getElementById('raid-dev').value,confirm:document.getElementById('raid-confirm').value}));
+document.getElementById('smart-go').onclick=async()=>out.textContent=await api(new URLSearchParams({action:'smart-check',device:document.getElementById('smart-dev').value,confirm:'ERASE'}));
+refresh();
+</script>
+</body>
+</html>
