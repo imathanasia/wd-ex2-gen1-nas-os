@@ -39,6 +39,14 @@ The rootfs image is on the
 [v1.0.0 release](https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/tag/v1.0.0).
 Download the `.tar.xz` and its `.sha256`, then verify the digest before use.
 
+## Default credentials (change before exposing)
+
+The shipped rootfs uses demo defaults: root/1234, nas/1234, FileBrowser admin/WdNas2026Admin,
+AdGuard admin/WdNasGuard2026, wd-control admin/WdNasControl2026. Full table and
+reset steps are in `docs/INSTALL-START-HERE.md` under "Defaults for a new install".
+If SSH rejects the password, the rootfs was built from a live NAS with a
+different password hash. Reset once via serial: `init=/bin/bash` → `passwd` → reboot.
+
 ## Start here
 
 **Start here:** `docs/INSTALL-START-HERE.md`. It explains the
