@@ -1,72 +1,121 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WD NAS — Storage</title>
-<style>
-body{margin:0;font:14px/1.5 system-ui,sans-serif;background:#0e1116;color:#dfe7ef}
-.wrap{max-width:960px;margin:0 auto;padding:24px}
-h1{font-size:22px;margin:0 0 4px}
-.sub{color:#8fa3b8;margin-bottom:20px}
-.card{background:#151b23;border:1px solid #263241;border-radius:12px;padding:18px;margin-bottom:16px}
-table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px;border-bottom:1px solid #263241}
-label{display:block;margin:10px 0 4px;color:#9fb3c8}input,select{background:#0e1116;color:#dfe7ef;border:1px solid #344357;border-radius:6px;padding:7px;width:100%;box-sizing:border-box}
-button{background:#2d6cdf;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;margin-top:12px}
-button.danger{background:#b23b3b}pre{white-space:pre-wrap;background:#0e1116;border:1px solid #263241;border-radius:8px;padding:10px;color:#9fb3c8}
-</style>
 <link rel="stylesheet" href="/v3.css">
 </head>
 <body>
-<nav class="v3nav" style="padding:14px 22px"><a href="/">Hub</a><a href="/storage.html" aria-current="page">Storage</a><a href="/recovery.html">Recovery</a><a href="/help.html">Help</a></nav>
+<nav class="v3nav" style="padding:14px 22px"><a href="/">Hub</a><a href="/storage.html" aria-current="page">Storage</a><a href="/recovery.html">Recovery</a><a href="/help.html">Help</a><button id="theme" title="Toggle theme">◐</button></nav>
 <div class="v3page">
- <h1>WD NAS — Storage</h1>
- <div class="sub">Disks, RAID, SMART and free space. Destructive actions require <code>ERASE</code>.</div>
- <div class="card">
-  Latest files: <a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest">golden tarball + checksum</a> ·
-  <a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os/blob/main/docs/INSTALL-START-HERE.md">install guide</a> ·
-  <a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os/blob/main/docs/RECOVERY.md">recovery</a> ·
-  <a href="recovery.html">device recovery page</a>
- </div>
- <div class="card">
-  <label>User</label><input id="user" value="admin">
-  <label>Password</label><input id="pass" type="password">
-  <button id="refresh">Refresh</button>
-  <table id="report"><tr><th>Item</th><th>Value</th></tr></table>
- </div>
- <div class="card">
-  <h2>Format a data disk</h2>
-  <label>Device</label><select id="fmt-dev"></select>
-  <label>Type ERASE to confirm</label><input id="fmt-confirm" placeholder="ERASE">
-  <button class="danger" id="fmt-go">Format ext4 LABEL=nas</button>
- </div>
- <div class="card">
-  <h2>Create RAID1</h2>
-  <label>Two devices, comma separated</label><input id="raid-dev" placeholder="/dev/sdb,/dev/sdc">
-  <label>Type ERASE to confirm</label><input id="raid-confirm" placeholder="ERASE">
-  <button class="danger" id="raid-go">Create RAID1</button>
- </div>
- <div class="card">
-  <h2>SMART check</h2>
-  <label>Device</label><select id="smart-dev"></select>
-  <button id="smart-go">Run SMART check</button>
- </div>
- <pre id="out"></pre>
+  <h1>Storage manager</h1>
+  <div class="sub">Disks, RAID, SMART and free space. The flashable <code>.img</code> is the end-user download; the tarball is the source rootfs.</div>
+
+  <section class="v3card">
+    <h2>Downloads</h2>
+    <p><a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest" target="_blank" rel="noopener">Latest release · flashable .img + checksum</a></p>
+    <p><a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os/blob/main/docs/INSTALL-START-HERE.md" target="_blank" rel="noopener">Install guide</a> · <a href="/recovery.html">Device recovery page</a></p>
+  </section>
+
+  <section class="v3card">
+    <h2>Live report</h2>
+    <label>User</label><input id="user" value="admin">
+    <label>Password <button id="show-pass" class="iconbtn" type="button">show</button></label>
+    <input id="pass" type="password" placeholder="Enter admin password">
+    <p class="sub default-credential">Default on a fresh image: <code>admin</code> / <code>WdNasControl2026</code>. Change it before exposing the NAS.</p>
+    <button id="refresh" class="v3btn">Refresh</button>
+    <table id="report" class="v3table">
+      <thead><tr><th>Item</th><th>Value</th></tr></thead>
+      <tbody><tr id="empty-state"><td colspan="2">Enter the admin password, then Refresh to load disk status.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="v3card">
+    <h2>Format a data disk</h2>
+    <p class="sub">Creates one ext4 partition labelled <code>nas</code> and mounts it at <code>/srv/nas</code>. This erases the selected disk.</p>
+    <label>Device</label><select id="fmt-dev"></select>
+    <label>Type ERASE to confirm</label><input id="fmt-confirm" placeholder="ERASE">
+    <button class="v3btn danger" id="fmt-go" type="button">Format ext4 LABEL=nas</button>
+  </section>
+
+  <section class="v3card">
+    <h2>Create RAID1</h2>
+    <p class="sub">Mirrors two unused disks. Existing data is erased.</p>
+    <label>Two devices, comma separated</label><input id="raid-dev" placeholder="/dev/sdb,/dev/sdc">
+    <label>Type ERASE to confirm</label><input id="raid-confirm" placeholder="ERASE">
+    <button class="v3btn danger" id="raid-go" type="button">Create RAID1</button>
+  </section>
+
+  <section class="v3card">
+    <h2>SMART check</h2>
+    <p class="sub">Read-only health check. It does not modify the disk.</p>
+    <label>Device</label><select id="smart-dev"></select>
+    <button class="v3btn" id="smart-go" type="button">Run SMART check</button>
+  </section>
+
+  <pre id="out" class="v3card" role="status"></pre>
 </div>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title">Confirm action</h2>
+    <p id="confirm-body"></p>
+    <button value="cancel" class="v3btn">Cancel</button>
+    <button value="go" class="v3btn danger">Run action</button>
+  </form>
+</dialog>
+
 <script>
-const auth=()=>'Basic '+btoa(document.getElementById('user').value+':'+document.getElementById('pass').value);
-const out=document.getElementById('out');
-async function api(body){const r=await fetch('/cgi-bin/storage.cgi',{method:'POST',headers:{'Authorization':auth(),'Content-Type':'application/x-www-form-urlencoded'},body});return r.text();}
-async function refresh(){const r=await fetch('/cgi-bin/storage.cgi',{headers:{'Authorization':auth()}});if(!r.ok){out.textContent='HTTP '+r.status;return;}
- const d=await r.json();const rows=Object.entries(d).map(([k,v])=>`<tr><td>${k}</td><td>${String(v).replace(/</g,'&lt;')}</td></tr>`).join('');
- document.getElementById('report').innerHTML='<tr><th>Item</th><th>Value</th></tr>'+rows;
- const devs=String(d.disks||'').split(',').filter(Boolean);
- for(const id of ['fmt-dev','smart-dev']){const s=document.getElementById(id);s.innerHTML=devs.map(x=>`<option value="/dev/${x}">/dev/${x}</option>`).join('');}}
- document.getElementById('refresh').onclick=refresh;
-document.getElementById('fmt-go').onclick=async()=>out.textContent=await api(new URLSearchParams({action:'format-data',device:document.getElementById('fmt-dev').value,confirm:document.getElementById('fmt-confirm').value}));
-document.getElementById('raid-go').onclick=async()=>out.textContent=await api(new URLSearchParams({action:'create-raid1',device:document.getElementById('raid-dev').value,confirm:document.getElementById('raid-confirm').value}));
-document.getElementById('smart-go').onclick=async()=>out.textContent=await api(new URLSearchParams({action:'smart-check',device:document.getElementById('smart-dev').value,confirm:'ERASE'}));
-if (document.getElementById('pass').value) refresh();
+const $=id=>document.getElementById(id);
+const auth=()=>'Basic '+btoa($('user').value+':'+ $('pass').value);
+const out=$('out');
+const dialog=$('confirm-dialog');
+let pending=null;
+
+$('show-pass').onclick=()=>{$('pass').type=$('pass').type==='password'?'text':'password';};
+$('theme').onclick=()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='light'?'dark':'light';};
+
+function reportError(text){
+  out.textContent=text;
+}
+async function refresh(){
+  const r=await fetch('/cgi-bin/storage.cgi',{headers:{'Authorization':auth()}});
+  if(!r.ok){reportError('HTTP '+r.status+' — check the admin password.');return;}
+  const d=await r.json();
+  const body=$('report').tBodies[0];
+  body.replaceChildren();
+  Object.entries(d).forEach(([k,v])=>{
+    const tr=document.createElement('tr'), td1=document.createElement('td'), td2=document.createElement('td');
+    td1.textContent=k; td2.textContent=String(v);
+    tr.append(td1,td2); body.appendChild(tr);
+  });
+  const devs=String(d.disks||'').split(',').filter(Boolean);
+  for(const id of ['fmt-dev','smart-dev']){
+    const s=$(id); s.replaceChildren();
+    devs.forEach(x=>{const o=document.createElement('option');o.value='/dev/'+x;o.textContent='/dev/'+x;s.appendChild(o);});
+  }
+  out.textContent='Report refreshed.';
+}
+function confirmAction(title,body,fn){
+  pending=fn; $('confirm-title').textContent=title; $('confirm-body').textContent=body;
+  if(typeof dialog.showModal==='function') dialog.showModal(); else pending();
+}
+dialog.addEventListener('close',()=>{if(dialog.returnValue==='go'&&pending)pending();pending=null;});
+async function call(body){const r=await fetch('/cgi-bin/storage.cgi',{method:'POST',headers:{'Authorization':auth(),'Content-Type':'application/x-www-form-urlencoded'},body});out.textContent=await r.text();}
+$('refresh').onclick=refresh;
+$('fmt-go').onclick=()=>{
+  const dev=$('fmt-dev').value, confirm=$('fmt-confirm').value;
+  confirmAction('Format disk',`Erase ${dev} and create ext4 LABEL=nas. This cannot be undone.`,()=>call(new URLSearchParams({action:'format-data',device:dev,confirm})));
+};
+$('raid-go').onclick=()=>{
+  const dev=$('raid-dev').value, confirm=$('raid-confirm').value;
+  confirmAction('Create RAID1',`Erase ${dev} and create a mirrored array. This cannot be undone.`,()=>call(new URLSearchParams({action:'create-raid1',device:dev,confirm})));
+};
+$('smart-go').onclick=()=>{
+  const dev=$('smart-dev').value;
+  confirmAction('SMART check',`Run a read-only SMART health check on ${dev}.`,()=>call(new URLSearchParams({action:'smart-check',device:dev,confirm:'ERASE'})));
+};
 </script>
 </body>
 </html>

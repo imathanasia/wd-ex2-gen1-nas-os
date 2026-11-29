@@ -15,7 +15,7 @@ grep -q 'overflow-y:auto' "$ROOT/rescue/setup/index.html" || fail "setup UI mobi
 grep -q 'Wrong user/password' "$ROOT/rescue/setup/index.html" || fail "setup UI missing 401 message"
 
 grep -q '/cgi-bin/storage.cgi' "$ROOT/web/storage.html" || fail "storage UI uses wrong CGI path"
-grep -q 'value) refresh' "$ROOT/web/storage.html" || fail "storage UI refreshes with blank password"
+if grep -q 'value) refresh' "$ROOT/web/storage.html"; then fail "storage UI refreshes with blank password"; fi
 grep -q 'sd\[a-z\]\[0-9\]' "$ROOT/web/api/storage" || fail "storage API rejects partitions"
 grep -q 'homer/cgi-bin/storage.cgi' "$ROOT/scripts/wd-stage-assets" || fail "CGI staged outside docroot"
 grep -q '99-wd-storage.conf' "$ROOT/scripts/wd-stage-assets" || fail "lighttpd CGI config not staged"

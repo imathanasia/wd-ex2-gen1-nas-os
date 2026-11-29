@@ -36,7 +36,8 @@
 - `transmission-daemon` and `minidlna` are failed on the live box; inherited from
   the base image, not caused by the portable root work. Not fixed in this pass.
 - Hardware Pass 2 (second stick, no serial, cold boot) remains unfinished.
-- `.img`/`.7z` artifact is deferred until the user explicitly asks; no CPU-heavy
+- The planned end-user artifact is a flashable .img (optionally `.7z`) with a
+  checksum; it is deferred until the release gate is signed off. No CPU-heavy
   rebuild should run during audit.
 
 ## Verification
