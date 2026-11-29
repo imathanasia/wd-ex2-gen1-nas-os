@@ -25,7 +25,7 @@ get_field() {
 
 METHOD=${REQUEST_METHOD:-GET}
 if [ "$METHOD" = GET ]; then
-  DISKS=$(awk 'NR > 2 && $4 ~ /^(sd|md)/ { printf "%s%s", (NR == 3 ? "" : ","), $4 }' "$PARTITIONS" 2>/dev/null)
+  DISKS=$(awk 'NR > 2 && $4 ~ /^(sd|md)/ { printf "%s%s", (seen++ ? "," : ""), $4 }' "$PARTITIONS" 2>/dev/null)
   RAID=none
   grep -q '^md0 ' "$MDSTAT" 2>/dev/null && \
     RAID=$(grep -oE 'UU|\[U_+\]|\[____\]' "$MDSTAT" 2>/dev/null | head -n 1)

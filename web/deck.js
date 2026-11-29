@@ -74,9 +74,9 @@
     if (opsServices) opsServices.textContent = ok + '/' + entries.length + ' active';
     if (opsSummary) opsSummary.textContent = `${ok} of ${entries.length} services active. Root disk and boot signal below.`;
     if (opsSignal) {
-      const bad = entries.filter(([, v]) => stateClass(v) === 'bad').length;
-      opsSignal.textContent = bad ? bad + ' faults' : 'healthy';
-      opsSignal.className = bad ? 'bad' : 'ok';
+      const degraded = entries.filter(([, v]) => stateClass(v) !== 'ok').length;
+      opsSignal.textContent = degraded ? degraded + ' degraded' : 'healthy';
+      opsSignal.className = degraded ? 'warn' : 'ok';
     }
   }
 

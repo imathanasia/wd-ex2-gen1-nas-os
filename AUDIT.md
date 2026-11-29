@@ -43,7 +43,7 @@
 
 ## Verification
 
-All 22 test scripts pass on `main` at this audit point. Syntax checks and live
+All 23 test scripts pass on `main` at this audit point. Syntax checks and live
 endpoint checks passed for `/`, `/help.html`, `/storage.html`, `/recovery.html`,
 `/cgi-bin/storage.cgi`, `/v3.css`, `/deck.js`, `/signal-field.js`, `/icons.svg`
 and `/status.json`.
