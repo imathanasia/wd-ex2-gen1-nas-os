@@ -12,5 +12,7 @@ grep -q 'HARDWARE-DIAGNOSTICS.md' "$ROOT/README.md" || fail "README missing diag
 grep -q 'github.com/imathanasia/wd-ex2-gen1-nas-os' "$ROOT/web/recovery.html" || fail "recovery page missing repo link"
 grep -q 'releases/tag/v1.0.0' "$ROOT/web/recovery.html" || fail "recovery page missing release link"
 grep -q 'recovery.html' "$ROOT/web/storage.html" || fail "storage page missing recovery link"
+grep -q '/cgi-bin/storage' "$ROOT/web/storage.html" || fail "storage page uses wrong API path"
+if grep -q 'blob/main/docs/HARDWARE-DIAGNOSTICS.md' "$ROOT/web/recovery.html"; then fail "recovery page has an unpublished doc link"; fi
 
 echo "PASS: hardware readiness docs"

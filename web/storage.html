@@ -54,8 +54,8 @@ button.danger{background:#b23b3b}pre{white-space:pre-wrap;background:#0e1116;bor
 <script>
 const auth=()=>'Basic '+btoa(document.getElementById('user').value+':'+document.getElementById('pass').value);
 const out=document.getElementById('out');
-async function api(body){const r=await fetch('/api/storage',{method:'POST',headers:{'Authorization':auth(),'Content-Type':'application/x-www-form-urlencoded'},body});return r.text();}
-async function refresh(){const r=await fetch('/api/storage',{headers:{'Authorization':auth()}});if(!r.ok){out.textContent='HTTP '+r.status;return;}
+async function api(body){const r=await fetch('/cgi-bin/storage',{method:'POST',headers:{'Authorization':auth(),'Content-Type':'application/x-www-form-urlencoded'},body});return r.text();}
+async function refresh(){const r=await fetch('/cgi-bin/storage',{headers:{'Authorization':auth()}});if(!r.ok){out.textContent='HTTP '+r.status;return;}
  const d=await r.json();const rows=Object.entries(d).map(([k,v])=>`<tr><td>${k}</td><td>${String(v).replace(/</g,'&lt;')}</td></tr>`).join('');
  document.getElementById('report').innerHTML='<tr><th>Item</th><th>Value</th></tr>'+rows;
  const devs=String(d.disks||'').split(',').filter(Boolean);

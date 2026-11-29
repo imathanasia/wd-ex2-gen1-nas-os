@@ -60,6 +60,12 @@ for dev in $DEVICE; do
 done
 IFS=$OLDIFS
 [ -n "$DEVICE" ] || { printf '{"status":400,"error":"device"}\n'; exit 0; }
+ROOTDEV=${WD_ROOT_DEVICE:-$(findmnt -no SOURCE / 2>/dev/null || true)}
+ROOTBASE=$(printf '%s' "$ROOTDEV" | sed -E 's/p?[0-9]+$//')
+for dev in $(printf '%s' "$DEVICE" | tr ',' ' '); do
+  [ "$dev" = "$ROOTDEV" ] && { printf '{"status":400,"error":"root-device"}\n'; exit 0; }
+  [ "$dev" = "$ROOTBASE" ] && { printf '{"status":400,"error":"root-device"}\n'; exit 0; }
+done
 [ "$CONFIRM" = ERASE ] || { printf '{"status":400,"error":"confirm"}\n'; exit 0; }
 
 JOB=job-$(date -u +%Y%m%dT%H%M%SZ)-$$
@@ -76,10 +82,9 @@ case "$ACTION" in
       printf '%s\n' 'LABEL=nas /srv/nas ext4 defaults,nofail,x-systemd.device-timeout=10s 0 2' >> "$FSTAB" 2>/dev/null || true
     fi ;;
   create-raid1)
-    if [ "${WD_STORAGE_TEST:-0}" != 1 ]; then
-      mdadm --create /dev/md0 --level=1 --raid-devices=2 --run $DEVICE >/dev/null 2>&1 || {
-        printf '{"status":500,"error":"mdadm"}\n'; exit 0; }
-    fi ;;
+    mdadm --create /dev/md0 --level=1 --raid-devices=2 --run \
+      $(printf '%s' "$DEVICE" | tr ',' ' ') >/dev/null 2>&1 || {
+      printf '{"status":500,"error":"mdadm"}\n'; exit 0; } ;;
   smart-check)
     [ "${WD_STORAGE_TEST:-0}" = 1 ] || smartctl -H -n standby "$DEVICE" >/dev/null 2>&1 || true ;;
 esac

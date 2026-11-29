@@ -21,11 +21,11 @@ trap 'rm -rf "$STAGE"' EXIT HUP INT TERM
 sh "$ROOT/scripts/wd-stage-assets" --mode appliance --target "$STAGE"
 ( cd "$STAGE" && find . -print0 | cpio --null -o -H newc ) | gzip -9 > "$RAW"
 
-if command -v mkimage >/dev/null 2>&1; then
-  mkimage -A arm -O linux -T ramdisk -C gzip -a 0xe00000 -e 0xe00000 \
-    -n wd-overlay -d "$RAW" "$OUT"
-else
-  cp "$RAW" "$OUT"
+if ! command -v mkimage >/dev/null 2>&1; then
+  echo "mkimage is required: U-Boot bootm needs a wrapped ramdisk" >&2
+  exit 1
 fi
+mkimage -A arm -O linux -T ramdisk -C gzip -a 0xe00000 -e 0xe00000 \
+  -n wd-overlay -d "$RAW" "$OUT"
 sha256sum "$OUT" > "$OUT.sha256"
 echo "$OUT"
