@@ -61,8 +61,11 @@ fi
 # appliance init replaces the initramfs init
 cp "$INIT_SRC" "$OUT/init"; chmod 755 "$OUT/init"
 
+# staged boot helpers (probe, fstab fix, boot state)
+sh "$(dirname "$0")/../scripts/wd-stage-assets" --mode appliance --target "$OUT"
+
 # sanity: key bits present
-for f in bin/busybox usr/sbin/dropbear sbin/e2fsck usr/sbin/mdadm usr/sbin/smartctl rescue/diagnose.sh root/.ssh/authorized_keys usr/share/udhcpc/default.script init; do
+for f in bin/busybox usr/sbin/dropbear sbin/e2fsck usr/sbin/mdadm usr/sbin/smartctl rescue/diagnose.sh rescue/wd-root-probe rescue/wd-fix-fstab root/.ssh/authorized_keys usr/share/udhcpc/default.script init; do
   [ -e "$OUT/$f" ] || { echo "MISSING in rootfs: $f"; exit 1; }
 done
 

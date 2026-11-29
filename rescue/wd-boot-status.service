@@ -1,0 +1,10 @@
+[Unit]
+Description=WD NAS boot status
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wd-boot-status
+
+[Install]
+WantedBy=multi-user.target

@@ -13,6 +13,8 @@ mkdir -p "$BIN" "$MNT/etc"
 : > "$CALLS"
 printf 'BASE\n' > "$STATE"
 printf 'fixture\n' > "$TMP/source.tar"
+sha256sum "$TMP/source.tar" > "$TMP/source.tar.sha256"
+cp "$TMP/source.tar" "$TMP/nosidecar.tar"
 echo 12 > "$MNT/etc/debian_version"
 printf '#!/bin/sh\nexit 0\n' > "$MNT/sbin-init"
 PASS=0
@@ -54,7 +56,8 @@ run() {
 }
 
 run 'confirm=ERASE&dry=1' ''
-echo "$OUT" | grep -q '401' || fail "no-auth did not return 401: $OUT"
+echo "$OUT" | grep -q 'Status: 401 Unauthorized' || fail "no-auth did not send 401 status: $OUT"
+echo "$OUT" | grep -q 'WWW-Authenticate' || fail "no-auth did not send WWW-Authenticate: $OUT"
 [ ! -s "$CALLS" ] || fail "stub called without auth"
 PASS=$((PASS + 1))
 
@@ -83,6 +86,14 @@ printf 'BASE\n' > "$STATE"
 run "os=/dev/sdb&src=$TMP/source.tar&confirm=ERASE&dry=1" "$AUTH"
 echo "$OUT" | grep -q 'DRY RUN' || fail "dry run marker missing: $OUT"
 [ "$(cat "$STATE")" = BASE ] || fail "dry run changed state log"
+PASS=$((PASS + 1))
+
+run "os=/dev/sdb&data=/dev/nvme0n1&raid=1&src=$TMP/source.tar&confirm=ERASE&dry=1" "$AUTH"
+echo "$OUT" | grep -qi 'refused\|not a block' || fail "unsafe data device accepted: $OUT"
+PASS=$((PASS + 1))
+
+run "os=/dev/sdb&src=$TMP/nosidecar.tar&confirm=ERASE&dry=1" "$AUTH"
+echo "$OUT" | grep -qi 'sidecar\|checksum' || fail "missing sidecar accepted: $OUT"
 PASS=$((PASS + 1))
 
 echo "PASS: $PASS cases"

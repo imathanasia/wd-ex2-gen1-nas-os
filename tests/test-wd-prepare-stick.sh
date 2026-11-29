@@ -31,7 +31,36 @@ make_stub dd 'exit 0'
 make_stub mount 'exit 0'
 make_stub umount 'exit 0'
 make_stub sync 'exit 0'
-make_stub tar 'mkdir -p "$WD_MOUNT_DIR/etc"; echo "UUID=stale / ext4 defaults 0 1" > "$WD_MOUNT_DIR/etc/fstab"; echo "root:!:1:0:99999:7:::" > "$WD_MOUNT_DIR/etc/shadow"'
+cat > "$BIN/tar" <<EOF
+#!/bin/sh
+echo "tar \$*" >> "$CALLS"
+[ "\${WD_TAR_MODE:-}" = empty ] && exit 0
+mkdir -p "\$WD_MOUNT_DIR/etc" "\$WD_MOUNT_DIR/sbin" "\$WD_MOUNT_DIR/lib/modules/6.12.117-wdnas"
+echo 12 > "\$WD_MOUNT_DIR/etc/debian_version"
+echo "UUID=stale / ext4 defaults 0 1" > "\$WD_MOUNT_DIR/etc/fstab"
+echo "root:!:1:0:99999:7:::" > "\$WD_MOUNT_DIR/etc/shadow"
+printf '#!/bin/sh\\n' > "\$WD_MOUNT_DIR/sbin/init"
+chmod +x "\$WD_MOUNT_DIR/sbin/init"
+: > "\$WD_MOUNT_DIR/lib/modules/6.12.117-wdnas/modules.dep"
+EOF
+chmod +x "$BIN/tar"
+cat > "$BIN/wget" <<EOF
+#!/bin/sh
+echo "wget \$*" >> "$CALLS"
+OUT=
+URL=
+while [ \$# -gt 0 ]; do
+  case "\$1" in
+    -O) OUT=\$2; shift 2 ;;
+    http*) URL=\$1; shift ;;
+    *) shift ;;
+  esac
+done
+SRC="\$WD_URL_FIXTURE"
+case "\$URL" in *.sha256) SRC="\$WD_URL_FIXTURE.sha256" ;; esac
+cp "\$SRC" "\$OUT"
+EOF
+chmod +x "$BIN/wget"
 make_stub wd-fix-fstab 'exit 0'
 cat > "$BIN/df" <<EOF
 #!/bin/sh
@@ -42,14 +71,21 @@ EOF
 chmod +x "$BIN/df"
 
 printf 'fixture\n' > "$TMP/source.tar"
+sha256sum "$TMP/source.tar" > "$TMP/source.tar.sha256"
+printf 'fixture\n' > "$TMP/url-source.tar"
+sha256sum "$TMP/url-source.tar" > "$TMP/url-source.tar.sha256"
 
 export PATH="$BIN:$PATH"
 export WD_TEST_DEVICE=1
 export WD_MOUNT_DIR="$MNT"
 export WD_FIX_FSTAB="$BIN/wd-fix-fstab"
 export WD_DF_AVAIL=200000
+export WD_URL_FIXTURE="$TMP/url-source.tar"
 
-run() { sh "$PREPARE" "$@" >/dev/null 2>&1 && return 0 || return 1; }
+run() {
+  OUT=$(sh "$PREPARE" "$@" 2>&1) || { echo "$OUT" >&2; return 1; }
+  return 0
+}
 
 if run --device /dev/sdb --tarball "$TMP/source.tar"; then
   fail "missing confirmation was accepted"
@@ -82,6 +118,28 @@ PASS=$((PASS + 1))
 export WD_DF_AVAIL=100
 if run --device /dev/sdb --tarball "$TMP/source.tar" --confirm ERASE; then
   fail "low free space was accepted"
+fi
+PASS=$((PASS + 1))
+
+: > "$CALLS"
+export WD_DF_AVAIL=200000
+run --device /dev/sdb --tarball 'https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/download/v1.0.0/wd-golden.tar.xz' --confirm ERASE \
+  || fail "URL source failed"
+grep -q '^wget ' "$CALLS" || fail "URL source was not downloaded"
+PASS=$((PASS + 1))
+
+: > "$CALLS"
+rm -rf "$MNT"/*
+export WD_TAR_MODE=empty
+if run --device /dev/sdb --tarball "$TMP/source.tar" --confirm ERASE; then
+  fail "missing golden markers were accepted"
+fi
+unset WD_TAR_MODE
+PASS=$((PASS + 1))
+
+cp "$TMP/source.tar" "$TMP/nosidecar.tar"
+if run --device /dev/sdb --tarball "$TMP/nosidecar.tar" --confirm ERASE; then
+  fail "missing sha256 sidecar was accepted"
 fi
 PASS=$((PASS + 1))
 

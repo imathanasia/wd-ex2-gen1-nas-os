@@ -46,18 +46,28 @@ if grep -qsF "${DEVICE##*/}" /proc/mdstat 2>/dev/null; then
   exit 1
 fi
 
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/wd-prepare.XXXXXX")
+trap 'rm -rf "$WORK"' EXIT HUP INT TERM
+IS_URL=0
 case "$TARBALL" in
   /*) [ -f "$TARBALL" ] || { echo "tarball not found: $TARBALL" >&2; exit 1; } ;;
-  https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/*) ;;
+  https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/*) IS_URL=1 ;;
   *) echo "source must be a local path or the project release URL" >&2; exit 1 ;;
 esac
 
-SUMFILE=${SHASUM:-$TARBALL.sha256}
-if [ -f "$SUMFILE" ]; then
-  WANT=$(cut -d' ' -f1 "$SUMFILE")
-  GOT=$(sha256sum "$TARBALL" | cut -d' ' -f1)
-  [ "$WANT" = "$GOT" ] || { echo "source SHA-256 mismatch" >&2; exit 1; }
+if [ "$IS_URL" = 1 ]; then
+  LOCAL=$WORK/source.tar
+  wget -O "$LOCAL" "$TARBALL" || { echo "download failed" >&2; exit 1; }
+  wget -O "$LOCAL.sha256" "$TARBALL.sha256" || { echo "checksum download failed" >&2; exit 1; }
+  TARBALL=$LOCAL
+  SHASUM=$LOCAL.sha256
 fi
+
+SUMFILE=${SHASUM:-$TARBALL.sha256}
+[ -f "$SUMFILE" ] || { echo "missing SHA-256 sidecar: $SUMFILE" >&2; exit 1; }
+WANT=$(cut -d' ' -f1 "$SUMFILE")
+GOT=$(sha256sum "$TARBALL" | cut -d' ' -f1)
+[ "$WANT" = "$GOT" ] || { echo "source SHA-256 mismatch" >&2; exit 1; }
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 FIX=${WD_FIX_FSTAB:-$HERE/wd-fix-fstab}
@@ -78,18 +88,25 @@ case $(od -An -tx1 -N6 "$TARBALL" 2>/dev/null | tr -d ' \n') in
 esac
 
 if [ -x "$FIX" ]; then
-  "$FIX" "$MNT/etc/fstab" >/dev/null 2>&1 || true
+  "$FIX" "$MNT/etc/fstab" >/dev/null 2>&1 || { umount "$MNT" 2>/dev/null || true; echo "fstab rewrite failed" >&2; exit 1; }
 else
-  sh "$FIX" "$MNT/etc/fstab" >/dev/null 2>&1 || true
+  sh "$FIX" "$MNT/etc/fstab" >/dev/null 2>&1 || { umount "$MNT" 2>/dev/null || true; echo "fstab rewrite failed" >&2; exit 1; }
 fi
 
-if [ -f "$MNT/etc/shadow" ]; then
+[ -f "$MNT/etc/debian_version" ] || { umount "$MNT" 2>/dev/null || true; echo "missing /etc/debian_version" >&2; exit 1; }
+if [ ! -x "$MNT/sbin/init" ] && [ ! -x "$MNT/usr/sbin/init" ]; then
+  umount "$MNT" 2>/dev/null || true; echo "missing executable init" >&2; exit 1
+fi
+[ -d "$MNT/lib/modules/6.12.117-wdnas" ] || { umount "$MNT" 2>/dev/null || true; echo "missing modules for 6.12.117-wdnas" >&2; exit 1; }
+
+if [ ! -f "$MNT/etc/shadow" ]; then
+  printf 'root:!:19000:0:99999:7:::\n' > "$MNT/etc/shadow"
+fi
   HASH=$(printf '%s\n' wdnas2026 | openssl passwd -6 -salt wd-ex2-golden -stdin)
   awk -v h="$HASH" 'BEGIN { FS=OFS=":" } $1 == "root" { $2=h } { print }' \
     "$MNT/etc/shadow" > "$MNT/etc/shadow.new"
-  mv "$MNT/etc/shadow.new" "$MNT/etc/shadow"
+    mv "$MNT/etc/shadow.new" "$MNT/etc/shadow"
   chmod 600 "$MNT/etc/shadow"
-fi
 
 AVAIL=$(df -k "$MNT" 2>/dev/null | awk 'NR == 2 { print $4 }')
 [ "${AVAIL:-0}" -ge 131072 ] || {

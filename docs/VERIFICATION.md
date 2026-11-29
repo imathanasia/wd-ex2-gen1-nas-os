@@ -15,6 +15,8 @@ Observed:
 PASS: 5 cases
 == tests/test-password-ssh.sh
 PASS: 3 cases
+== tests/test-portable-fingerprint.sh
+PASS: portable fingerprint
 == tests/test-storage-api.sh
 PASS: 5 cases
 == tests/test-wd-build-golden-rootfs.sh
@@ -39,6 +41,9 @@ sh -n web/api/storage
 ```
 
 All returned no output.
+
+Final review fix pass added staging, boot-state, auth-header, URL-download,
+golden-marker and device-validation tests; all are included in the suite above.
 
 Covered by Pass 1:
 

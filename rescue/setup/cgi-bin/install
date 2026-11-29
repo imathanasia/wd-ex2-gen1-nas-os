@@ -5,7 +5,6 @@
 # mounted devices, the root device and the running data volume.
 exec 2>&1
 BB=/bin/busybox
-printf 'Content-Type: text/plain\r\n\r\n'
 
 AUTH=${HTTP_AUTHORIZATION:-}
 case "$AUTH" in
@@ -14,9 +13,10 @@ case "$AUTH" in
 esac
 DECODED=$(printf '%s' "$ENC" | base64 -d 2>/dev/null || true)
 if [ "$DECODED" != 'admin:WdNasControl2026' ]; then
-  printf 'Status: 401 Unauthorized\r\n\r\n401 Unauthorized\n'
+  printf 'Status: 401 Unauthorized\r\nWWW-Authenticate: Basic realm="WD NAS setup"\r\n\r\n401 Unauthorized\n'
   exit 0
 fi
+printf 'Content-Type: text/plain\r\n\r\n'
 
 QS="${QUERY_STRING:-}"
 if [ -z "$QS" ]; then QS=$($BB cat); fi
@@ -27,6 +27,7 @@ get() {
 
 OSDEV=$(get os); DATADEV=$(get data); RAID=$(get raid); CONFIRM=$(get confirm)
 SRC=$(get src); DRY=$(get dry); EXISTING=$(get existing)
+REPO=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd -P)
 STATE=${WD_INSTALL_STATE:-/run/wd/install.state}
 MNT=${WD_MOUNT_DIR:-/newroot}
 FIX=${WD_FIX_FSTAB:-/scripts/wd-fix-fstab}
@@ -64,13 +65,11 @@ say "target(os)=${OSDEV:-none} data=${DATADEV:-none} raid=${RAID:-0} dry=${DRY:-
 
 verify_sha() {
   _F=$1
-  if [ -f "$_F.sha256" ]; then
-    WANT=$($BB cut -d' ' -f1 "$_F.sha256")
-    GOT=$($BB sha256sum "$_F" | $BB cut -d' ' -f1)
-    if [ "$WANT" = "$GOT" ]; then echo "integrity: SHA-256 OK"; else die "source SHA-256 MISMATCH"; fi
-  else
-    echo "integrity: WARNING - no $_F.sha256 manifest (installer signing not enforced)"
-  fi
+  [ -f "$_F.sha256" ] || die "missing SHA-256 sidecar for $_F"
+  WANT=$($BB cut -d' ' -f1 "$_F.sha256")
+  GOT=$($BB sha256sum "$_F" | $BB cut -d' ' -f1)
+  [ "$WANT" = "$GOT" ] || die "source SHA-256 MISMATCH"
+  echo "integrity: SHA-256 OK"
 }
 
 portable_fstab() {
@@ -113,6 +112,24 @@ if [ "${WD_TEST_INSTALL:-0}" != 1 ]; then
   if [ -r /proc/mdstat ] && grep -q "$($BB basename "$OSDEV")" /proc/mdstat; then
     die "$OSDEV is a RAID member"
   fi
+fi
+
+if [ -n "$DATADEV" ]; then
+  OLDIFS=$IFS; IFS=,
+  for dev in $DATADEV; do
+    case "$dev" in
+      /dev/sd[a-z] | /dev/sd[a-z][0-9]) ;;
+      *) IFS=$OLDIFS; die "data device refused: $dev" ;;
+    esac
+    if [ "${WD_TEST_INSTALL:-0}" != 1 ]; then
+      [ -b "$dev" ] || { IFS=$OLDIFS; die "data device not a block device: $dev"; }
+      if grep -qsF "$dev" /proc/mounts; then IFS=$OLDIFS; die "data device mounted: $dev"; fi
+      if [ -r /proc/mdstat ] && grep -q "$($BB basename "$dev")" /proc/mdstat; then
+        IFS=$OLDIFS; die "data device is a RAID member: $dev"
+      fi
+    fi
+  done
+  IFS=$OLDIFS
 fi
 
 case "$OSDEV" in
@@ -194,6 +211,7 @@ if [ "$EXISTING" = 1 ]; then
     unpack "$SRC"
   fi
   portable_fstab
+  sh "$REPO/scripts/wd-stage-assets" --mode golden --target "$MNT" || die "cannot stage assets"
   sync; umount "$MNT"
   say "INSTALL END $($BB date -u +%FT%TZ 2>/dev/null)"
   echo "OS installed on existing $PART. Reboot to start it."
@@ -225,6 +243,7 @@ fi
     unpack "$SRC"
   fi
   portable_fstab
+  sh "$REPO/scripts/wd-stage-assets" --mode golden --target "$MNT" || die "cannot stage assets"
   [ "$RAID" = "1" ] && [ -n "$DATADEV" ] && {
     echo "== RAID1 data =="
     SET=$(printf '%s' "$DATADEV" | $BB tr ',' ' ')

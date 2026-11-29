@@ -2,13 +2,9 @@
 # Run after multi-user.target in the installed OS to clear a pending boot.
 set -u
 
-STATE=${WD_BOOT_STATE:-/wd-state/boot-state.json}
-DIR=${STATE%/*}
-[ -n "$DIR" ] || DIR=/
-mkdir -p "$DIR" 2>/dev/null || exit 0
-TMP=$STATE.tmp.$$
-printf '{"status":"ok","selected":"healthy","ts":"%s"}\n' \
-  "$(date -u +%FT%TZ 2>/dev/null)" > "$TMP" 2>/dev/null || exit 0
-chmod 644 "$TMP" 2>/dev/null || true
-mv "$TMP" "$STATE" 2>/dev/null || { rm -f "$TMP"; exit 0; }
+STATE=${WD_BOOT_STATE_PATH:-/wd-state/boot-state.json}
+TOOL=${WD_BOOT_STATE_TOOL:-/usr/local/sbin/wd-boot-state}
+SEL=$(sed -n 's/.*"selected":"\([^"]*\)".*/\1/p' "$STATE" 2>/dev/null | head -n 1)
+[ -n "$SEL" ] || SEL=healthy
+WD_BOOT_STATE_PATH="$STATE" sh "$TOOL" ok "$SEL" 2>/dev/null || true
 exit 0

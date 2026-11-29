@@ -1,0 +1,43 @@
+#!/bin/sh
+# Stage shared helpers into an appliance rootfs or an installed Debian rootfs.
+set -eu
+
+MODE=
+TARGET=
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    --mode)
+      [ "$#" -ge 2 ] || { echo "missing --mode" >&2; exit 1; }
+      MODE=$2; shift 2 ;;
+    --target)
+      [ "$#" -ge 2 ] || { echo "missing --target" >&2; exit 1; }
+      TARGET=$2; shift 2 ;;
+    *) echo "unknown argument: $1" >&2; exit 1 ;;
+  esac
+done
+[ -n "$MODE" ] && [ -n "$TARGET" ] || {
+  echo "usage: wd-stage-assets --mode appliance|golden --target <root>" >&2; exit 1;
+}
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+mkdir -p "$TARGET"
+
+case "$MODE" in
+  appliance)
+    install -D -m 0755 "$ROOT/rescue/wd-root-probe" "$TARGET/rescue/wd-root-probe"
+    install -D -m 0755 "$ROOT/scripts/wd-fix-fstab" "$TARGET/rescue/wd-fix-fstab"
+    install -D -m 0755 "$ROOT/rescue/wd-boot-status" "$TARGET/rescue/wd-boot-status"
+    install -D -m 0755 "$ROOT/rescue/wd-probe-reason" "$TARGET/rescue/wd-probe-reason"
+    install -D -m 0755 "$ROOT/rescue/wd-boot-state" "$TARGET/rescue/wd-boot-state"
+    ;;
+  golden)
+    install -D -m 0644 "$ROOT/web/storage.html" "$TARGET/var/www/homer/storage.html"
+    install -D -m 0755 "$ROOT/web/api/storage" "$TARGET/var/www/cgi-bin/storage"
+    install -D -m 0755 "$ROOT/rescue/wd-boot-status" "$TARGET/usr/local/sbin/wd-boot-status"
+    install -D -m 0644 "$ROOT/rescue/wd-boot-status.service" \
+      "$TARGET/etc/systemd/system/wd-boot-status.service"
+    mkdir -p "$TARGET/etc/systemd/system/multi-user.target.wants"
+    ln -sf /etc/systemd/system/wd-boot-status.service \
+      "$TARGET/etc/systemd/system/multi-user.target.wants/wd-boot-status.service"
+    ;;
+  *) echo "unknown mode: $MODE" >&2; exit 1 ;;
+esac

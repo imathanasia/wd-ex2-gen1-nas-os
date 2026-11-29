@@ -1,0 +1,6 @@
+#!/bin/sh
+set -u
+JSON=$(cat)
+VALUE=$(printf '%s' "$JSON" | sed -n 's/.*"reason":"\([^"]*\)".*/\1/p' | head -n 1)
+[ -n "$VALUE" ] || VALUE=unknown
+printf '%s\n' "$VALUE"

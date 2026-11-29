@@ -1,7 +1,6 @@
 #!/bin/sh
 # Storage manager CGI. GET: report. POST: {action,device,confirm}.
 set -u
-printf 'Content-Type: application/json\r\n\r\n'
 
 AUTH=${HTTP_AUTHORIZATION:-}
 case "$AUTH" in
@@ -10,9 +9,10 @@ case "$AUTH" in
 esac
 DECODED=$(printf '%s' "$ENC" | base64 -d 2>/dev/null || true)
 if [ "$DECODED" != 'admin:WdNasControl2026' ]; then
-  printf '{"status":401,"error":"unauthorized"}\n'
+  printf 'Status: 401 Unauthorized\r\nWWW-Authenticate: Basic realm="WD NAS storage"\r\nContent-Type: application/json\r\n\r\n{"status":401,"error":"unauthorized"}\n'
   exit 0
 fi
+printf 'Content-Type: application/json\r\n\r\n'
 
 PARTITIONS=${WD_PROC_PARTITIONS:-/proc/partitions}
 MDSTAT=${WD_PROC_MDSTAT:-/proc/mdstat}
