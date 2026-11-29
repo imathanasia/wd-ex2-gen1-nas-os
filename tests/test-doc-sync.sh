@@ -6,7 +6,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 
 if grep -q 'transmission-daemon.*minidlna.*failed' "$ROOT/AUDIT.md"; then fail "AUDIT still says core services failed"; fi
 grep -q 'exim4' "$ROOT/AUDIT.md" || fail "AUDIT missing actual failed units"
-grep -q '22 test scripts' "$ROOT/AUDIT.md" || fail "AUDIT test count stale"
+grep -q '23 test scripts' "$ROOT/AUDIT.md" || fail "AUDIT test count stale"
 
 grep -q '/wd-state/boot-state.json' "$ROOT/STATUS.md" || fail "STATUS missing live boot-state path"
 if grep -q ':8098/status.json' "$ROOT/STATUS.md"; then fail "STATUS still points to setup-only 8098"; fi

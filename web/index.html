@@ -271,12 +271,17 @@ async function toggleUnit(unit,action){
     body:JSON.stringify({unit,action})});
   if(!r.ok) throw new Error(r.status);
 }
-async function waitForUnit(unit,seconds=25){
+async function portOpen(port){
+  if(!port) return true;
+  try{ await fetch(`http://${HOST}:${port}/`,{mode:"no-cors",cache:"no-store"}); return true; }
+  catch(e){ return false; }
+}
+async function waitForUnit(unit,seconds=25,port=0){
   for(let i=0;i<seconds;i++){
     await sleep(1000);
     try{
       const s=await (await fetch(`http://${HOST}:8081/api/status`,{cache:"no-store",headers:{Authorization:AUTH}})).json();
-      if(s[unit]?.active==="active") return;
+      if(s[unit]?.active==="active" && await portOpen(port)) return;
     }catch(e){}
   }
   throw new Error("did not become active");
@@ -292,7 +297,7 @@ document.getElementById("tiles").addEventListener("click",async e=>{
   showLaunch(`Starting ${unit}…`,"starting");
   try{
     await toggleUnit(unit,"start");
-    await waitForUnit(unit);
+    await waitForUnit(unit,25,tile.dataset.port);
     tile.classList.remove("starting"); tile.classList.add("ready"); tile.removeAttribute("aria-busy");
     if(state) state.textContent="Ready — click to open";
     showLaunch(`${unit} started. Click the tile again to open.`,"ok");
@@ -393,12 +398,12 @@ async function load(){
     t.classList.toggle("dim", off);
     if(u){ if(!t.dataset.href) t.dataset.href=t.getAttribute("href");
       t.setAttribute("href", off?"#services":t.dataset.href);
-      t.title=off?"Service is inactive - start it below":""; }
+      t.title=off?"Service is inactive - click to start it":""; }
   });
   const libOff=(id,unit)=>{const el=document.getElementById(id), m=svcState[unit], off=m&&m.active!=="active";
     if(!el) return; if(!el.dataset.href) el.dataset.href=el.getAttribute("href");
     el.style.opacity=off?".5":"1"; el.setAttribute("href",off?"#services":el.dataset.href);
-    el.title=off?"Service is inactive - start it below":"";};
+    el.title=off?"Service is inactive - click to start it":"";};
   libOff("lib-photos","filebrowser"); libOff("lib-music","navidrome"); libOff("lib-downloads","transmission-daemon");
   renderSvc(document.getElementById("q").value.trim().toLowerCase());
 }

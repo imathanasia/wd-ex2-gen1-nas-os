@@ -14,7 +14,7 @@
 
   <section class="v3card">
     <h2>Downloads</h2>
-    <p><a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest" target="_blank" rel="noopener">Latest release · flashable .img + checksum</a></p>
+    <p><a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest" target="_blank" rel="noopener">Latest release · source rootfs tarball</a> · flashable .img after release-gate sign-off</p>
     <p><a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os/blob/main/docs/INSTALL-START-HERE.md" target="_blank" rel="noopener">Install guide</a> · <a href="/recovery.html">Device recovery page</a></p>
   </section>
 
@@ -80,9 +80,11 @@ function reportError(text){
   out.textContent=text;
 }
 async function refresh(){
-  const r=await fetch('/cgi-bin/storage.cgi',{headers:{'Authorization':auth()}});
-  if(!r.ok){reportError('HTTP '+r.status+' — check the admin password.');return;}
-  const d=await r.json();
+  try{
+    const r=await fetch('/cgi-bin/storage.cgi',{headers:{'Authorization':auth()}});
+    if(!r.ok){reportError('HTTP '+r.status+' — check the admin password.');return;}
+    const d=await r.json();
+    if(!d || typeof d!=='object') throw new Error('unexpected response');
   const body=$('report').tBodies[0];
   body.replaceChildren();
   Object.entries(d).forEach(([k,v])=>{
@@ -95,7 +97,8 @@ async function refresh(){
     const s=$(id); s.replaceChildren();
     devs.forEach(x=>{const o=document.createElement('option');o.value='/dev/'+x;o.textContent='/dev/'+x;s.appendChild(o);});
   }
-  out.textContent='Report refreshed.';
+    out.textContent='Report refreshed.';
+  }catch(err){ reportError('Could not load report: '+(err.message||err)); }
 }
 function confirmAction(title,body,fn){
   pending=fn; $('confirm-title').textContent=title; $('confirm-body').textContent=body;

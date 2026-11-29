@@ -16,6 +16,8 @@ mkdir -p "$BIN"
 
 cat > "$PART" <<'EOF'
 major minor  #blocks  name
+   7        0          0 loop0
+
    8        0  312571224 sda
    8        1  312568832 sda1
    8       16    3908608 sdb
@@ -76,6 +78,7 @@ echo "$OUT" | grep -q '"raid"' || fail "report missing raid: $OUT"
 echo "$OUT" | grep -q '"free_kib"' || fail "report missing free_kib: $OUT"
 echo "$OUT" | grep -q '"raid":"\[U_' || fail "RAID state not derived from mdstat: $OUT"
 echo "$OUT" | grep -q '"smart":"SMART OK"' || fail "SMART status not reported: $OUT"
+if echo "$OUT" | grep -q '"disks":","\|"disks":",'; then fail "disk list has a leading comma: $OUT"; fi
 PASS=$((PASS + 1))
 
 post 'action=format-data&device=/dev/sdb' "$AUTH"
