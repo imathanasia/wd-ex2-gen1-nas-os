@@ -18,7 +18,8 @@ Open `http://<nas>/` while the device is in setup mode. Sign in with
   hand.
 
 Sources are limited to a local `/data/...` file or a URL under the project's
-GitHub releases. A `.sha256` sidecar is verified when present.
+GitHub releases. A `.sha256` sidecar is **mandatory**; the installer refuses to
+continue without it.
 
 ## Progress
 

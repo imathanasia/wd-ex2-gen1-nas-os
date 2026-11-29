@@ -2,7 +2,7 @@
 <style>
 :root{--bg:#0a0f16;--bg2:#0e1620;--card:#121d29;--card2:#162432;--line:#24384a;--text:#e8f1fa;--muted:#8ea3b8;--faint:#5d7488;--accent:#057feb;--accent2:#3aa0ff;--ok:#2fbf71;--warn:#e6a23c;--err:#e05a5a;--r:10px}
 *{box-sizing:border-box;margin:0}
-body{font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"DejaVu Sans",sans-serif;color:var(--text);min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(900px 500px at 82% -10%,rgba(5,127,235,.20),transparent 62%),radial-gradient(700px 420px at -10% 110%,rgba(58,160,255,.08),transparent 60%),linear-gradient(180deg,#0a0f16,#0c131c);overflow:hidden;position:relative}
+body{font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"DejaVu Sans",sans-serif;color:var(--text);min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(900px 500px at 82% -10%,rgba(5,127,235,.20),transparent 62%),radial-gradient(700px 420px at -10% 110%,rgba(58,160,255,.08),transparent 60%),linear-gradient(180deg,#0a0f16,#0c131c);overflow-y:auto;position:relative}
 body::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(120,160,200,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,200,.035) 1px,transparent 1px);background-size:46px 46px;mask-image:radial-gradient(70% 60% at 50% 40%,#000,transparent);pointer-events:none;z-index:0}
 .tux{position:fixed;right:2vw;bottom:-4vh;width:min(46vw,520px);opacity:.055;z-index:0;pointer-events:none;filter:drop-shadow(0 0 30px #000)}
 .wrap{position:relative;z-index:1;width:min(820px,97vw)}
@@ -36,7 +36,7 @@ select,input[type=text],#confirm{flex:1;min-width:160px;padding:9px 11px;border:
 .out{background:#070c12;color:#cfe0f2;border:1px solid var(--line);border-radius:var(--r);padding:13px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:260px;overflow:auto;white-space:pre-wrap;margin-top:12px;display:none}
 .foot{padding:14px 24px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);background:rgba(22,36,50,.55);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .foot a{color:var(--accent2)}
-@media(max-width:640px){body{padding:14px}.row label{min-width:100%}.head{padding:16px}.body{padding:18px}}
+@media(max-width:640px){body{padding:14px;place-items:start center;align-items:start}.row label{min-width:100%}.head{padding:16px}.body{padding:18px}}
 </style></head><body>
 <svg class="tux" viewBox="0 0 240 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <g fill="#9fd0ff">
@@ -67,7 +67,8 @@ select,input[type=text],#confirm{flex:1;min-width:160px;padding:9px 11px;border:
      <div class=row><label>Dry run (no writes)</label><input type=checkbox id=drymode></div>
      <div class=row><label>User</label><input id=user value=admin autocomplete=username></div>
      <div class=row><label>Password</label><input id=pass type=password autocomplete=current-password></div>
-     <div class=row><label data-i18n=confirmlbl>Type</span> <code>ERASE</code> <span data-i18n=confirm2>to confirm</span></label><input id=confirm placeholder=ERASE autocomplete=off></div>
+     <div class=row><label>Source (optional)</label><input id=src placeholder="/data/rootfs.tar.xz or GitHub release URL"></div>
+     <div class=row><label><span data-i18n=confirmlbl>Type</span> <code>ERASE</code> <span data-i18n=confirm2>to confirm</span></label><input id=confirm placeholder=ERASE autocomplete=off></div>
      <div class=row><button class=btn id=dry data-i18n=dry>Dry run (no writes)</button><button class="btn primary danger" id=go data-i18n=go>Install</button></div>
      <pre id=out class=out></pre><pre id=state class=out></pre>
 
@@ -121,11 +122,13 @@ async function load(){const el=document.getElementById('list');el.innerHTML=`<di
   el.innerHTML=disks.map(d=>`<div class=dev><code>/dev/${safeText(d.n)}</code><span>${safeText(d.sz)}</span></div>`).join('');fill();
  }catch(e){el.innerHTML=`<div class=empty>${t('unavail')}</div>`;disks=[];fill();}}
 const authHeader=()=>'Basic '+btoa(document.getElementById('user').value+':'+document.getElementById('pass').value);
-async function run(dry){const q=new URLSearchParams({os:document.getElementById('os').value,data:document.getElementById('data').value,raid:document.getElementById('raid').checked?'1':'0',existing:document.getElementById('existing').checked?'1':'0',confirm:document.getElementById('confirm').value,dry:dry?'1':'0'});
+async function run(dry){const q=new URLSearchParams({os:document.getElementById('os').value,data:document.getElementById('data').value,raid:document.getElementById('raid').checked?'1':'0',existing:document.getElementById('existing').checked?'1':'0',src:document.getElementById('src').value,confirm:document.getElementById('confirm').value,dry:dry?'1':'0'});
  const out=document.getElementById('out');out.style.display='block';out.textContent=t('working');
- try{const r=await fetch('/cgi-bin/install',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','Authorization':authHeader()},body:q.toString()});
-  const ct=r.headers.get('content-type')||'';if(!r.ok||/html|xml/i.test(ct))throw new Error('HTTP '+r.status);
-  const body=await r.text();out.textContent=/^<|<!DOCTYPE/i.test(body)?t('installerr'):body;
+  try{const r=await fetch('/cgi-bin/install',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','Authorization':authHeader()},body:q.toString()});
+   if(r.status===401){out.textContent='Wrong user/password';return;}
+   const ct=r.headers.get('content-type')||'';if(!r.ok||/html|xml/i.test(ct))throw new Error('HTTP '+r.status);
+   const body=await r.text();out.textContent=/^<|<!DOCTYPE/i.test(body)?t('installerr'):body;
+
  }catch(e){out.textContent=t('installerr')+' ('+(e.message||'')+')';}}
 async function pollState(){try{document.getElementById('state').textContent=await getText('/install.state');}catch(e){}}
 document.getElementById('dry').onclick=()=>run(true);
