@@ -36,6 +36,9 @@ if [ "$METHOD" = GET ]; then
   case "$FIRST" in
     /dev/*|sd*|md*) SMART=$(smartctl -H -n standby "/dev/$FIRST" 2>/dev/null | tail -n 1) ;;
   esac
+  case "$SMART" in
+    *failed*|*Permission\ denied*|*error*) SMART= ;;
+  esac
   if [ -z "$SMART" ]; then
     DIAG=${WD_DIAG_JSON:-/var/www/homer/diag.json}
     SMART=$(grep -o '"health":"[^"]*"' "$DIAG" 2>/dev/null | head -n 1 | cut -d'"' -f4)

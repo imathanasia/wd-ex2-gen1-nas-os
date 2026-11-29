@@ -29,7 +29,7 @@ printf 'Personalities : [raid1]\nmd0 : active raid1 sda1[0] sdb1[1] [U_]\n' > "$
 
 cat > "$BIN/smartctl" <<'EOF'
 #!/bin/sh
-[ "${WD_SMARTCTL_FAIL:-0}" = 1 ] && { echo "Permission denied" >&2; exit 1; }
+[ "${WD_SMARTCTL_FAIL:-0}" = 1 ] && { echo "Smartctl open device: /dev/sda failed: Permission denied"; exit 1; }
 echo "SMART OK"
 EOF
 chmod +x "$BIN/smartctl"
