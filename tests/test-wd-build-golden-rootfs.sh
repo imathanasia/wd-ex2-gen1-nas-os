@@ -73,4 +73,7 @@ if "$BUILD" --source "$TMP/badbase.tar" --out "$TMP/out3" >/dev/null 2>&1; then
 fi
 PASS=$((PASS + 1))
 
+grep -q 'chown -R 0:0' "$BUILD" || fail "builder does not force root ownership"
+PASS=$((PASS + 1))
+
 echo "PASS: $PASS cases"
