@@ -1,13 +1,14 @@
 #!/bin/bash
 # Build the NAND squashfs appliance rootfs for WD My Cloud EX2 Gen1.
-# Reuses the hardware-validated rescue userspace staging (/tmp/wd-rescue-root):
+# Reuses a hardware-validated rescue userspace staging tree (WD_RESCUE_ROOT):
 # busybox + mtd-utils/e2fsprogs/mdadm/smartmontools/dropbear + ldd-closure libs.
-# Output: /home/builder/wd-build/appliance.squashfs (xz) ready to flash at 0x1840000.
 set -eu
-SRC=/tmp/wd-rescue-root
-OUT=/tmp/appliance-root
-INIT_SRC=/home/builder/wd-build/appliance-init
-SQ=/home/builder/wd-build/appliance.squashfs
+REPO=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+WD_BUILD=${WD_BUILD:-/home/agent/wd-build}
+SRC=${WD_RESCUE_ROOT:-${WD_BUILD}/wd-rescue-root}
+OUT=${WD_APPLIANCE_ROOT:-/tmp/appliance-root}
+INIT_SRC=${WD_INIT_SRC:-$REPO/rescue/appliance-init}
+SQ=${WD_SQUASHFS:-${WD_BUILD}/appliance.squashfs}
 
 [ -d "$SRC" ] || { echo "missing $SRC (rescue staging)"; exit 1; }
 [ -f "$INIT_SRC" ] || { echo "missing $INIT_SRC"; exit 1; }
@@ -47,15 +48,11 @@ done
 
 # setup-mode web page + installer CGI (DSM-styled landing page for the boot manager)
 rm -rf "$OUT/setup"; mkdir -p "$OUT/setup/cgi-bin"
-if [ -f /home/builder/wd-build/setup-index.html ]; then
-  cp /home/builder/wd-build/setup-index.html "$OUT/setup/index.html"
-fi
-if [ -f /home/builder/wd-build/install-cgi ]; then
-  cp /home/builder/wd-build/install-cgi "$OUT/setup/cgi-bin/install"; chmod 755 "$OUT/setup/cgi-bin/install"
-fi
-# installer tooling (mke2fs + libs) staged from the NAS
-if [ -f /home/builder/wd-build/app-extras.tgz ]; then
-  tar xzf /home/builder/wd-build/app-extras.tgz --strip-components=1 --no-same-owner -C "$OUT" 2>/dev/null || true
+cp "$REPO/rescue/setup/index.html" "$OUT/setup/index.html"
+cp "$REPO/rescue/setup/cgi-bin/install" "$OUT/setup/cgi-bin/install"; chmod 755 "$OUT/setup/cgi-bin/install"
+# installer tooling (mke2fs + libs) staged from the NAS when available
+if [ -f "${WD_BUILD}/app-extras.tgz" ]; then
+  tar xzf "${WD_BUILD}/app-extras.tgz" --strip-components=1 --no-same-owner -C "$OUT" 2>/dev/null || true
 fi
 
 # appliance init replaces the initramfs init

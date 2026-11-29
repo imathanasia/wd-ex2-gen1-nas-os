@@ -2,16 +2,23 @@
 # Build the appliance as an INITRAMFS image (kernel + embedded cpio), to be read
 # from NAND by U-Boot only. This avoids the U-Boot<->Linux NAND ECC mismatch on
 # this board (Linux ecc_strength=16/step=2048 vs U-Boot's layout => EIO).
-# Output: /home/builder/wd-build/uImage-wd-appinst ; flash at 0x1840000 (appliance, 84 MiB).
 set -eu
-LINUX=/home/builder/wd-build/linux-6.12.117
-ROOT=/tmp/appliance-root
+REPO=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+WD_BUILD=${WD_BUILD:-/home/agent/wd-build}
+LINUX=${LINUX:-${WD_BUILD}/linux-6.12.117}
+ROOT=${WD_APPLIANCE_ROOT:-/tmp/appliance-root}
 DTB="$LINUX/arch/arm/boot/dts/marvell/armada-370-wd-my-cloud-ex2-appliance.dtb"
-OUT=/home/builder/wd-build/uImage-wd-appinst
+OUT=${WD_UIMAGE:-${WD_BUILD}/uImage-wd-appinst}
 CROSS=arm-linux-gnueabihf-
 
+[ -d "$LINUX" ] || {
+  echo "KERNEL_SOURCE_MISSING: $LINUX" >&2
+  echo "Use scripts/wd-build-overlay to stage helpers into the existing uImage." >&2
+  exit 1
+}
+
 # Rebuild the appliance rootfs (also produces /tmp/appliance-root) and the squashfs
-/home/builder/wd-build/build-appliance.sh >/dev/null
+"$REPO/rescue/build-appliance.sh" >/dev/null
 [ -d "$ROOT" ] || { echo "missing $ROOT"; exit 1; }
 
 # Embedded initramfs must ship /dev/console or the kernel has no initial console

@@ -1,0 +1,31 @@
+#!/bin/sh
+# Build an external initramfs overlay from the staged helper files.
+set -eu
+
+OUT=
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    --out)
+      [ "$#" -ge 2 ] || { echo "missing --out" >&2; exit 1; }
+      OUT=$2; shift 2 ;;
+    *) echo "unknown argument: $1" >&2; exit 1 ;;
+  esac
+done
+[ -n "$OUT" ] || { echo "usage: wd-build-overlay --out <file>" >&2; exit 1; }
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+STAGE=$(mktemp -d "${TMPDIR:-/tmp}/wd-overlay.XXXXXX")
+RAW=$OUT.cpio.gz
+trap 'rm -rf "$STAGE"' EXIT HUP INT TERM
+
+sh "$ROOT/scripts/wd-stage-assets" --mode appliance --target "$STAGE"
+( cd "$STAGE" && find . -print0 | cpio --null -o -H newc ) | gzip -9 > "$RAW"
+
+if command -v mkimage >/dev/null 2>&1; then
+  mkimage -A arm -O linux -T ramdisk -C gzip -a 0xe00000 -e 0xe00000 \
+    -n wd-overlay -d "$RAW" "$OUT"
+else
+  cp "$RAW" "$OUT"
+fi
+sha256sum "$OUT" > "$OUT.sha256"
+echo "$OUT"

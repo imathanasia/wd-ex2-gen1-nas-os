@@ -1,16 +1,16 @@
 #!/bin/sh
 # Build the appliance BOOT image: kernel + tiny initramfs (waits for mtdblock4,
 # mounts squashfs, switch_root) + appliance DTB appended.
-# Output: /home/builder/wd-build/uImage-wd-app2  -> flash at 0xdd00000 (stock
-# "rescue-firmware" region; stock mtd4.bin is backed up).
 set -eu
-LINUX=/home/builder/wd-build/linux-6.12.117
-BOOTSRC=/home/builder/wd-build/appliance-boot
-INIT=/home/builder/wd-build/appliance-bootstrap-init
+REPO=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+WD_BUILD=${WD_BUILD:-/home/agent/wd-build}
+LINUX=${LINUX:-${WD_BUILD}/linux-6.12.117}
+BOOTSRC=${BOOTSRC:-${WD_BUILD}/appliance-boot}
+INIT=${WD_INIT:-$REPO/rescue/appliance-bootstrap-init}
 DTB="$LINUX/arch/arm/boot/dts/marvell/armada-370-wd-my-cloud-ex2-appliance.dtb"
-OUT=/home/builder/wd-build/uImage-wd-app2
+OUT=${WD_UIMAGE:-${WD_BUILD}/uImage-wd-app2}
 CROSS=arm-linux-gnueabihf-
-BUSYBOX=/tmp/wd-rescue-inputs/busybox
+BUSYBOX=${BUSYBOX:-/tmp/wd-rescue-inputs/busybox}
 
 [ -x "$BUSYBOX" ] || { echo "busybox missing: $BUSYBOX"; exit 1; }
 [ -f "$INIT" ]    || { echo "init missing: $INIT"; exit 1; }
