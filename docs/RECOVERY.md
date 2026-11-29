@@ -6,7 +6,7 @@ replacement and recovery use the web UI and backchannel instead.
 ## Files and downloads
 
 - Latest golden tarball and checksum (`wd-release-final-20261118T013725Z.tar.xz`):
-  https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/tag/v1.0.0
+  https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest
 - Newbie install guide: [INSTALL-START-HERE.md](INSTALL-START-HERE.md)
 - USB preparation script: [wd-prepare-stick](../scripts/wd-prepare-stick)
 - Golden image builder: [wd-build-golden-rootfs](../scripts/wd-build-golden-rootfs)

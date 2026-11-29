@@ -16,7 +16,7 @@ for f in rescue/wd-root-probe rescue/wd-fix-fstab rescue/wd-boot-status rescue/w
 done
 
 mkdir -p "$TMP/golden/var/www/homer"
-printf '<html><body>dashboard</body></html>\n' > "$TMP/golden/var/www/homer/index.html"
+printf '<html><body><div class="top"><button class="iconbtn" id="theme">theme</button></div>dashboard</body></html>\n' > "$TMP/golden/var/www/homer/index.html"
 sh "$STAGE" --mode golden --target "$TMP/golden" || fail "golden staging failed"
 grep -q 'storage.html' "$TMP/golden/var/www/homer/index.html" || fail "dashboard has no storage link"
 grep -q 'recovery.html' "$TMP/golden/var/www/homer/index.html" || fail "dashboard has no recovery link"

@@ -17,7 +17,7 @@ systemd. No serial console and no SSH key are needed in normal use.
 
 Download the current release asset
 `wd-release-final-20261118T013725Z.tar.xz` and its `.sha256` from the
-[v1.0.0 release](https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/tag/v1.0.0)
+[latest release](https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest)
 and verify the digest before use. The golden builder emits the same format
 under a `wd-golden-<stamp>.tar.xz` name.
 
