@@ -18,6 +18,8 @@ mkdir -p "$TMP/base/etc" "$TMP/base/sbin" "$TMP/base/lib/modules/$KERNEL" "$TMP/
 echo 12 > "$TMP/base/etc/debian_version"
 echo 'UUID=stale / ext4 defaults 0 1' > "$TMP/base/etc/fstab"
 echo 'root:!:19000:0:99999:7:::' > "$TMP/base/etc/shadow"
+printf 'root:x:0:0:root:/root:/bin/sh\nnas:x:1000:1000:nas:/home/nas:/bin/sh\nminidlna:x:107:107:minidlna:/var/lib/minidlna:/bin/false\n' > "$TMP/base/etc/passwd"
+printf 'root:x:0:\nnas:x:1000:\nminidlna:x:107:\n' > "$TMP/base/etc/group"
 printf '#!/bin/sh\nexit 0\n' > "$TMP/base/sbin/init"
 chmod +x "$TMP/base/sbin/init"
 : > "$TMP/base/lib/modules/$KERNEL/modules.dep"

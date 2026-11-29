@@ -1,0 +1,13 @@
+[Unit]
+Description=Prepare WD NAS application directories
+After=local-fs.target srv-nas.mount remote-fs.target
+Before=transmission-daemon.service minidlna.service
+ConditionPathExists=/srv/nas
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wd-app-dirs
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runtime app directory repair after srv-nas mount.
+set -eu
+install -d -o nas -g nas -m 2775 /srv/nas \
+  /srv/nas/music /srv/nas/photos /srv/nas/downloads /srv/nas/downloads/.incomplete
+install -d -o minidlna -g minidlna -m 0750 /var/cache/minidlna
+install -d -o minidlna -g minidlna -m 0755 /var/lib/minidlna
+exit 0
