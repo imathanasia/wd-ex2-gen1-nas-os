@@ -34,14 +34,7 @@ case "$MODE" in
     install -D -m 0644 "$ROOT/web/storage.html" "$TARGET/var/www/homer/storage.html"
     install -D -m 0644 "$ROOT/web/recovery.html" "$TARGET/var/www/homer/recovery.html"
     install -D -m 0644 "$ROOT/web/help.html" "$TARGET/var/www/homer/help.html"
-    DASH="$TARGET/var/www/homer/index.html"
-    if [ -f "$DASH" ]; then
-      BUTTONS='<a class="iconbtn" href="/storage.html" title="Storage">▤</a><a class="iconbtn" href="/recovery.html" title="Recovery and downloads">?</a>'
-      if grep -q 'id="theme"' "$DASH" && ! grep -q 'href="/storage.html"' "$DASH"; then
-        sed -i "s|<button class=\"iconbtn\" id=\"theme\"|$BUTTONS<button class=\"iconbtn\" id=\"theme\"|" "$DASH"
-      fi
-      sed -i 's|href="https://github.com/ImAthanasia"|href="https://github.com/imathanasia/wd-ex2-gen1-nas-os"|g; s|>GitHub ↗|>Project ↗|g; s|EX2-Gen1-v1|EX2-Gen1-v2|g' "$DASH"
-    fi
+    install -D -m 0644 "$ROOT/web/index.html" "$TARGET/var/www/homer/index.html"
     install -D -m 0755 "$ROOT/web/api/storage" "$TARGET/var/www/homer/cgi-bin/storage.cgi"
     install -D -m 0644 "$ROOT/rescue/lighttpd-wd-storage.conf" \
       "$TARGET/etc/lighttpd/conf-available/99-wd-storage.conf"
