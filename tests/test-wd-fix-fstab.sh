@@ -37,7 +37,7 @@ run_case C 'LABEL=rootfs / ext4 defaults,noatime 0 1'
 assert_no_root "$TMP/C"
 
 run_case D 'LABEL=nas /srv/nas ext4 defaults 0 2'
-grep -q 'nofail,x-systemd.device-timeout=10s' "$TMP/D" || fail "D: missing nofail/timeout"
+grep -q 'nofail,x-systemd.device-timeout=60s' "$TMP/D" || fail "D: missing nofail/timeout"
 grep -q '^LABEL=nas /srv/nas ext4 ' "$TMP/D" || fail "D: data line changed too much"
 PASS=$((PASS + 1))
 
@@ -47,6 +47,12 @@ PASS=$((PASS + 1))
 
 run_case F 'UUID=auto-root / auto defaults 0 1'
 assert_no_root "$TMP/F"
+PASS=$((PASS + 1))
+
+run_case G 'LABEL=nas /srv/nas ext4 defaults,nofail,x-systemd.device-timeout=10s 0 2'
+grep -q 'nofail,x-systemd.device-timeout=60s' "$TMP/G" || fail "G: old timeout not upgraded"
+if grep -q 'device-timeout=10s' "$TMP/G"; then fail "G: stale 10s remains"; fi
+if grep -q ',,' "$TMP/G"; then fail "G: duplicate comma in options"; fi
 PASS=$((PASS + 1))
 
 echo "PASS: $PASS cases"

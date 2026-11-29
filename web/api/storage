@@ -89,7 +89,7 @@ case "$ACTION" in
     mount -L nas /srv/nas 2>/dev/null || true
     FSTAB=${WD_STORAGE_FSTAB:-/etc/fstab}
     if ! grep -qs '^LABEL=nas /srv/nas' "$FSTAB" 2>/dev/null; then
-      printf '%s\n' 'LABEL=nas /srv/nas ext4 defaults,nofail,x-systemd.device-timeout=10s 0 2' >> "$FSTAB" 2>/dev/null || true
+      printf '%s\n' 'LABEL=nas /srv/nas ext4 defaults,nofail,x-systemd.device-timeout=60s 0 2' >> "$FSTAB" 2>/dev/null || true
     fi ;;
   create-raid1)
     mdadm --create /dev/md0 --level=1 --raid-devices=2 --run \

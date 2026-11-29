@@ -32,6 +32,11 @@ optional `.7z` from it.
 | AdGuard Home `:3000` | `admin` / `WdNasGuard2026` |
 | Storage manager / service API | `admin` / `WdNasControl2026` |
 | Transmission `:9091` | `nas` / `1234` |
+| Copyparty `:3923` (on demand) | `nas` / `1234` |
+
+Navidrome, Glances, Syncthing, CUPS, minidlna and NFS have no shipped web
+password; create or restrict their logins before exposing the NAS. The same
+table is shown on the device at `/help.html` and in `docs/SECURITY.md`.
 
 The first kernel/U-Boot flash is seller-side and may need serial once. After
 that, replacing or cloning the USB root filesystem needs no serial and no key.

@@ -6,8 +6,12 @@
 <title>WD NAS — Storage</title>
 <link rel="stylesheet" href="/v3.css">
 </head>
-<body>
-<nav class="v3nav" style="padding:14px 22px"><a href="/">Hub</a><a href="/storage.html" aria-current="page">Storage</a><a href="/recovery.html">Recovery</a><a href="/help.html">Help</a><button id="theme" title="Toggle theme">◐</button></nav>
+<body class="v3-subpage">
+<nav class="wdnav">
+  <a class="wdbrand" href="/"><span class="wdmark">W</span>WD NAS</a>
+  <span class="wdlinks"><a href="/">Hub</a><a href="/storage.html" aria-current="page">Storage</a><a href="/recovery.html">Recovery</a><a href="/help.html">Help</a></span>
+  <span class="wdright"><button class="wdtheme" id="theme" title="Toggle theme">◐</button></span>
+</nav>
 <div class="v3page">
   <h1>Storage manager</h1>
   <div class="sub">Disks, RAID, SMART and free space. The flashable <code>.img</code> is the end-user download; the tarball is the source rootfs.</div>
@@ -74,7 +78,10 @@ const dialog=$('confirm-dialog');
 let pending=null;
 
 $('show-pass').onclick=()=>{$('pass').type=$('pass').type==='password'?'text':'password';};
-$('theme').onclick=()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='light'?'dark':'light';};
+const th=$('theme');
+const setT=v=>{document.documentElement.dataset.theme=v;th.textContent=v==="dark"?"☀":"☾";};
+setT(localStorage.getItem("wd-theme")||"dark");
+th.onclick=()=>{const v=document.documentElement.dataset.theme==="dark"?"light":"dark";setT(v);localStorage.setItem("wd-theme",v);};
 
 function reportError(text){
   out.textContent=text;

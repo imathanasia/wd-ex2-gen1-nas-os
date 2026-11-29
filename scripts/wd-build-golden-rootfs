@@ -48,7 +48,7 @@ case $(od -An -tx1 -N6 "$SRC" | tr -d ' \n') in
 esac
 
 [ -f "$WORK/etc/fstab" ] || printf '%s\n' \
-  'LABEL=nas /srv/nas ext4 defaults,nofail,x-systemd.device-timeout=10s 0 2' \
+  'LABEL=nas /srv/nas ext4 defaults,nofail,x-systemd.device-timeout=60s 0 2' \
   > "$WORK/etc/fstab"
 sh "$FIX" "$WORK/etc/fstab"
 PROBE=$(sh "$HERE/../rescue/wd-root-probe" --root "$WORK" --kernel "$KERNEL" 2>&1) || {

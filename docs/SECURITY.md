@@ -36,4 +36,22 @@ ss -ltn 'sport = :2049'
 
 The documented demo credentials are for a trusted LAN only. Change them before
 exposing the NAS to the internet. Password root SSH is intentional for
-newbie recovery, so network exposure must be controlled externally.
+newbie recovery, so network exposure must be controlled externally. The same
+table is published on the device at `/help.html` and in the repository README.
+
+| Service | Where | User | Default password |
+|---|---|---|---|
+| SSH / Linux / rescue | port 22, serial | `root` | `wdnas2026` (no key) |
+| Samba share `nas` | `\\host\nas`, `smb://host/nas` | `nas` | `1234` |
+| FileBrowser | `:8080` | `admin` | `WdNas2026Admin` |
+| AdGuard Home | `:3000` | `admin` | `WdNasGuard2026` |
+| Storage manager / service API | `/storage.html`, `:8081` | `admin` | `WdNasControl2026` |
+| Transmission | `:9091` | `nas` | `1234` |
+| Copyparty | `:3923` (on demand) | `nas` | `1234` (`/etc/copyparty.conf`) |
+| Navidrome | `:4533` (on demand) | — | No shipped password — create the first admin on first visit. |
+| Glances | `:61208` (on demand) | none shipped | No web login; set auth before exposure. |
+| Syncthing / CUPS / minidlna / NFS | on-demand GUIs and shares | none shipped | No default web login; restrict by network. |
+
+Verify Copyparty's account block with `cat /etc/copyparty.conf` and
+Transmission's RPC user with `grep rpc-username /etc/transmission-daemon/settings.json`
+after changing defaults.

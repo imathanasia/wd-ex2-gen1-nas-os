@@ -9,8 +9,8 @@ for f in web/recovery.html web/storage.html; do
   grep -q 'release-gate' "$ROOT/$f" || fail "$f missing pre-release wording"
 done
 
-grep -q '23 test scripts' "$ROOT/AUDIT.md" || fail "AUDIT test count stale"
-grep -q '23 test scripts' "$ROOT/tests/test-doc-sync.sh" || fail "doc-sync test count stale"
+grep -q '28 test scripts' "$ROOT/AUDIT.md" || fail "AUDIT test count stale"
+grep -q '28 test scripts' "$ROOT/tests/test-doc-sync.sh" || fail "doc-sync test count stale"
 grep -q 'test-doc-sync.sh' "$ROOT/docs/VERIFICATION.md" || fail "VERIFICATION missing new tests"
 if grep -q 'no xHCI/Renesas endpoint' "$ROOT/docs/VERIFICATION.md"; then fail "VERIFICATION stale xHCI claim"; fi
 
