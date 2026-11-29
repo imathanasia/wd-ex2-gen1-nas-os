@@ -24,6 +24,12 @@ chmod 2775 "$ROOT/etc/transmission-daemon" 2>/dev/null || true
 
 install -d -o "$MINI_UID" -g "$MINI_GID" -m 0750 "$ROOT/var/cache/minidlna"
 install -d -o "$MINI_UID" -g "$MINI_GID" -m 0755 "$ROOT/var/lib/minidlna"
+install -d -o "$NAS_UID" -g "$NAS_GID" -m 0755 "$ROOT/var/lib/navidrome"
+
+# Services not used by this NAS image cause boot-time failures on a small box.
+for unit in exim4.service fail2ban.service nftables.service; do
+  rm -f "$ROOT/etc/systemd/system/multi-user.target.wants/$unit"
+done
 
 install -d -m 0755 "$ROOT/etc/systemd/system/transmission-daemon.service.d" \
   "$ROOT/etc/systemd/system/minidlna.service.d"

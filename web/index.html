@@ -112,6 +112,7 @@ a{color:inherit;text-decoration:none}
   <label class="search">⌕ <input id="q" placeholder="Search apps and services…"></label>
   <a class="iconbtn" href="/storage.html" title="Storage">▤</a><a class="iconbtn" href="/recovery.html" title="Recovery and downloads">?</a><button class="iconbtn deck-toggle" id="deck-toggle" aria-expanded="false" aria-controls="deck" title="Operations deck">◎ Deck</button><button class="iconbtn" id="theme" title="Toggle theme">☀</button>
 </div>
+<div id="launch-status" class="launch-status" role="status" aria-live="polite"></div>
 
 <div class="wrap">
   <aside class="rail">
@@ -147,9 +148,9 @@ a{color:inherit;text-decoration:none}
         <button class="v3btn deck-open" data-deck-open aria-controls="deck">Open deck</button>
       </div>
       <div class="ops-mini">
-        <div><span>Services</span><b id="ops-services">—</b></div>
-        <div><span>Capacity</span><b id="ops-capacity">—</b></div>
-        <div><span>Signal</span><b class="ok" id="ops-signal">live</b></div>
+        <div><span>Active services</span><b id="ops-services">—</b></div>
+        <div><span>Root disk used</span><b id="ops-capacity">—</b></div>
+        <div><span>Boot signal</span><b class="ok" id="ops-signal">healthy</b></div>
       </div>
     </section>
 
@@ -256,9 +257,52 @@ const APPS=[
 ];
 document.getElementById("tiles").innerHTML=APPS.map(([n,p,ic,u,unit])=>{
   const href=p?`http://${HOST}:${p}`:(n==="Help"?"/help.html":(n==="Storage"?"/storage.html":"#services"));
-  return `<a class="tile" data-name="${n} ${u}" data-unit="${unit||""}" href="${href}" ${p?'target="_blank" rel="noopener"':''}>
-    <span class="ic">${ic}</span><span><span class="n">${n}</span><span class="u" style="display:block">${u}</span></span></a>`;
+  const launch=unit&&p?` data-launch-unit="${unit}" data-port="${p}"`:'';
+  return `<a class="tile" data-name="${n} ${u}" data-unit="${unit||""}" href="${href}" ${p?'target="_blank" rel="noopener"':''}${launch}>
+    <span class="ic">${ic}</span><span><span class="n">${n}</span><span class="u" style="display:block">${u}</span><span class="tile-state" style="display:block"></span></span></a>`;
 }).join("");
+
+const launchStatus=document.getElementById("launch-status");
+const showLaunch=(text,kind)=>{launchStatus.textContent=text;launchStatus.className="launch-status show "+(kind||"");};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function toggleUnit(unit,action){
+  const r=await fetch(`http://${HOST}:8081/api/toggle`,{method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":AUTH},
+    body:JSON.stringify({unit,action})});
+  if(!r.ok) throw new Error(r.status);
+}
+async function waitForUnit(unit,seconds=25){
+  for(let i=0;i<seconds;i++){
+    await sleep(1000);
+    try{
+      const s=await (await fetch(`http://${HOST}:8081/api/status`,{cache:"no-store",headers:{Authorization:AUTH}})).json();
+      if(s[unit]?.active==="active") return;
+    }catch(e){}
+  }
+  throw new Error("did not become active");
+}
+document.getElementById("tiles").addEventListener("click",async e=>{
+  const tile=e.target.closest(".tile[data-launch-unit]"); if(!tile) return;
+  const unit=tile.dataset.launchUnit;
+  if(svcState[unit]?.active==="active") return;
+  e.preventDefault();
+  const state=tile.querySelector(".tile-state");
+  tile.classList.add("starting"); tile.setAttribute("aria-busy","true");
+  if(state) state.textContent="Starting…";
+  showLaunch(`Starting ${unit}…`,"starting");
+  try{
+    await toggleUnit(unit,"start");
+    await waitForUnit(unit);
+    tile.classList.remove("starting"); tile.classList.add("ready"); tile.removeAttribute("aria-busy");
+    if(state) state.textContent="Ready — click to open";
+    showLaunch(`${unit} started. Click the tile again to open.`,"ok");
+    load();
+  }catch(err){
+    tile.classList.remove("starting"); tile.classList.add("failed"); tile.removeAttribute("aria-busy");
+    if(state) state.textContent="Failed";
+    showLaunch(`Could not start ${unit}: ${err.message||err}`,"bad");
+  }
+});
 
 const fmtB=k=>{const m=k/1024,g=m/1024;return g>=1?g.toFixed(g>=10?0:1)+" GiB":(m>=1?Math.round(m)+" MiB":Math.round(k)+" KiB")};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -291,12 +335,12 @@ document.getElementById("svc").addEventListener("click",async e=>{
   const sw=e.target.closest(".sw"); if(!sw) return;
   const unit=sw.dataset.unit, action=sw.dataset.on==="true"?"stop":"start";
   svcBusy[unit]=1; renderSvc(document.getElementById("q").value.trim().toLowerCase());
+  showLaunch(`${action==="start"?"Starting":"Stopping"} ${unit}…`,"starting");
   try{
-    const r=await fetch(`http://${HOST}:8081/api/toggle`,{method:"POST",
-      headers:{"Content-Type":"application/json","Authorization":AUTH},
-      body:JSON.stringify({unit,action})});
-    if(!r.ok) throw new Error(r.status);
-  }catch(err){ alert(`${action} ${unit} failed: ${err.message||err}`); }
+    await toggleUnit(unit,action);
+    if(action==="start") await waitForUnit(unit,15);
+    showLaunch(`${unit} ${action==="start"?"started":"stopped"}`,"ok");
+  }catch(err){ showLaunch(`${action} ${unit} failed: ${err.message||err}`,"bad"); }
   delete svcBusy[unit];
   setTimeout(load,1500);
 });

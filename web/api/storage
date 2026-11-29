@@ -27,7 +27,9 @@ METHOD=${REQUEST_METHOD:-GET}
 if [ "$METHOD" = GET ]; then
   DISKS=$(awk 'NR > 2 && $4 ~ /^(sd|md)/ { printf "%s%s", (NR == 3 ? "" : ","), $4 }' "$PARTITIONS" 2>/dev/null)
   RAID=none
-  grep -q '^md0 ' "$MDSTAT" 2>/dev/null && RAID=UU
+  grep -q '^md0 ' "$MDSTAT" 2>/dev/null && \
+    RAID=$(grep -oE 'UU|\[U_+\]|\[____\]' "$MDSTAT" 2>/dev/null | head -n 1)
+  [ -n "$RAID" ] || RAID=unknown
   FREE=$(df -k /srv/nas 2>/dev/null | awk 'NR == 2 { print $4 }')
   SMART=unknown
   FIRST=$(printf '%s' "$DISKS" | cut -d, -f1)

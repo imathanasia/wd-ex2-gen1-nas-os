@@ -72,10 +72,10 @@
       core.classList.toggle('ok', ok === entries.length);
     }
     if (opsServices) opsServices.textContent = ok + '/' + entries.length + ' active';
-    if (opsSummary) opsSummary.textContent = `${ok} of ${entries.length} services active; capacity and signal history in the deck.`;
+    if (opsSummary) opsSummary.textContent = `${ok} of ${entries.length} services active. Root disk and boot signal below.`;
     if (opsSignal) {
       const bad = entries.filter(([, v]) => stateClass(v) === 'bad').length;
-      opsSignal.textContent = bad ? bad + ' fault' : 'live';
+      opsSignal.textContent = bad ? bad + ' faults' : 'healthy';
       opsSignal.className = bad ? 'bad' : 'ok';
     }
   }
@@ -88,8 +88,9 @@
       dial.style.setProperty('--p', pct);
       if (dialText) dialText.textContent = pct + '%';
     }
-    if (dialMeta) dialMeta.textContent = `${pct}% used · ${total ? Math.round(total/1048576) : 0} GiB total`;
-    if (opsCapacity) opsCapacity.textContent = pct + '% used';
+    const gib = total ? Math.round(total/1048576) : 0;
+    if (dialMeta) dialMeta.textContent = `${pct}% used · ${gib} GiB total`;
+    if (opsCapacity) opsCapacity.textContent = `${pct}% of ${gib} GiB`;
   }
 
   function pushHistory(status) {
