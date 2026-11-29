@@ -32,12 +32,18 @@ case "$MODE" in
     ;;
   golden)
     install -D -m 0644 "$ROOT/web/storage.html" "$TARGET/var/www/homer/storage.html"
+    install -D -m 0644 "$ROOT/web/recovery.html" "$TARGET/var/www/homer/recovery.html"
     DASH="$TARGET/var/www/homer/index.html"
-    if [ -f "$DASH" ] && ! grep -q 'storage.html' "$DASH"; then
-      if grep -q '</body>' "$DASH"; then
-        sed -i 's|</body>|<a href="storage.html">Storage</a></body>|' "$DASH"
-      else
-        printf '<a href="storage.html">Storage</a>\n' >> "$DASH"
+    if [ -f "$DASH" ]; then
+      LINKS=
+      grep -q 'storage.html' "$DASH" || LINKS="$LINKS<a href=\"storage.html\">Storage</a> "
+      grep -q 'recovery.html' "$DASH" || LINKS="$LINKS<a href=\"recovery.html\">Recovery</a>"
+      if [ -n "$LINKS" ]; then
+        if grep -q '</body>' "$DASH"; then
+          sed -i "s|</body>|$LINKS</body>|" "$DASH"
+        else
+          printf '%s\n' "$LINKS" >> "$DASH"
+        fi
       fi
     fi
     install -D -m 0755 "$ROOT/web/api/storage" "$TARGET/var/www/cgi-bin/storage"

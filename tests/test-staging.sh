@@ -19,7 +19,8 @@ mkdir -p "$TMP/golden/var/www/homer"
 printf '<html><body>dashboard</body></html>\n' > "$TMP/golden/var/www/homer/index.html"
 sh "$STAGE" --mode golden --target "$TMP/golden" || fail "golden staging failed"
 grep -q 'storage.html' "$TMP/golden/var/www/homer/index.html" || fail "dashboard has no storage link"
-for f in var/www/homer/storage.html var/www/cgi-bin/storage usr/local/sbin/wd-boot-status usr/local/sbin/wd-boot-state usr/local/sbin/wd-motd etc/systemd/system/wd-boot-status.service; do
+grep -q 'recovery.html' "$TMP/golden/var/www/homer/index.html" || fail "dashboard has no recovery link"
+for f in var/www/homer/storage.html var/www/homer/recovery.html var/www/cgi-bin/storage usr/local/sbin/wd-boot-status usr/local/sbin/wd-boot-state usr/local/sbin/wd-motd etc/systemd/system/wd-boot-status.service; do
   [ -f "$TMP/golden/$f" ] || fail "golden missing $f"
 done
 [ -L "$TMP/golden/etc/systemd/system/multi-user.target.wants/wd-boot-status.service" ] \
