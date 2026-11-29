@@ -1,7 +1,10 @@
 # Last-resort recovery
 
-Serial/TFTP is for the seller or a failed first flash. Normal ownership, stick
-replacement and recovery use the web UI and backchannel instead.
+Serial/TFTP is needed once for a first install on a stock box, and afterwards
+only if the NAND kernel or boot manager was damaged. Normal ownership, stick
+replacement and recovery use the web UI and backchannel instead. The one-time
+JP2 wiring, PCB photos and U-Boot flash steps are in
+[INSTALL-START-HERE.md](INSTALL-START-HERE.md#first-install-on-a-stock-box-one-time-serial).
 
 ## Files and downloads
 

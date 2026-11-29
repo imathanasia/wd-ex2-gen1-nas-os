@@ -1,9 +1,101 @@
 # Start here — WD My Cloud EX2 Gen1
 
-This guide is for a box that already has this project's NAND kernel and boot
-manager. If it does not, see `docs/RECOVERY.md`; the first flash is seller-side.
+This guide covers both ownership states:
 
-## 1. Prepare a flash drive
+- **Stock EX2 Gen1 (first install):** a 3.3 V serial adapter and U-Boot are
+  needed **once** to place the custom kernel in NAND. After that, every OS
+  install, replacement and recovery is USB-only.
+- **Box already running this project:** skip the first-install section, write
+  the flashable `.img` to a USB stick, insert it and power on. No serial and no
+  SSH key are needed.
+
+This is for **Gen1 only** (board RD-88F6710 "KingsCanyon", Armada 370, 512 MB
+RAM). EX2 Ultra is a different board with a different pinout.
+
+## First install on a stock box (one-time serial)
+
+The stock WD web updater only accepts WD-signed firmware, so it cannot install
+this unsigned kernel. Serial access is required for the first NAND flash.
+
+### What you need
+
+- A **3.3 V TTL USB-UART adapter** (CH340, CP2102 or FTDI). Not RS232, not 5 V.
+- Three Dupont jumper wires; if JP2 is unpopulated, a 5-pin 2.54 mm header and
+  solder, or wires soldered directly to pads 1, 2 and 5.
+- A small Phillips screwdriver, a verified NAND backup, and a TFTP host holding
+  the unified `uImage` for kernel `6.12.117-wdnas`.
+- The flashable `.img` and its `.sha256` from the latest release.
+
+**Back up data before opening the case. Disassembly and NAND writes can brick
+the device. Do not power the NAS while wiring the serial header.**
+
+![Only three wires](images/serial-three-wires.png)
+
+### Find JP2 and wire it
+
+JP2 is a 5-pin 2.54 mm header on the **back of the PCB**, opposite the CPU,
+near the SATA connector for disk 1. Many boards leave it unpopulated.
+
+![JP2 board location](images/jp2-location.png)
+
+![JP2 on a real EX2 Gen1 board](images/gisab-jp2-crop.png)
+
+The real-board photo is cropped from gisab/WDMC-Ex2 (Apache-2.0); see
+`docs/IMAGE-CREDITS.md`. The location diagram is a drawing, not a photo —
+compare it with the board before soldering.
+
+![JP2 wiring](images/jp2-wiring.png)
+
+| JP2 pad | Board signal | USB-UART adapter |
+|---|---|---|
+| 1 | TX | RX |
+| 2 | GND | GND |
+| 3 | 3.3 V | **leave unconnected** |
+| 4 | no pin | nothing |
+| 5 | RX | TX |
+
+Only three wires: TX, GND and RX; cross TX and RX. Pin 3 must stay unconnected
+because the adapter supplies its own 3.3 V. Reverse-side solder pads are an
+alternative when no header is fitted: tin pads 1, 2 and 5 and check with a
+multimeter that no two wires short before powering on.
+
+### Open a serial terminal
+
+Linux: add the user to `dialout`, log out and in, then `screen /dev/ttyUSB0 115200`.
+Windows: PuTTY on the COM port from Device Manager.
+macOS: `screen /dev/cu.usbserial-* 115200`.
+
+Settings: **115200, 8N1, no parity, no flow control**. Keep the terminal open,
+power on the NAS and press `1` repeatedly at the autoboot prompt to reach
+`Marvell>>`.
+
+### Flash the kernel once
+
+From `Marvell>>`, with the TFTP server on `192.168.1.4` and the NAS at
+`192.168.1.22`, send **one command at a time** and wait for each to finish.
+U-Boot queues serial input, so pasting the whole block corrupts commands.
+Use the byte count printed by `tftp` for `<size-hex>`; never guess it.
+
+```text
+setenv serverip 192.168.1.4
+setenv ipaddr 192.168.1.22
+tftp 0xa00000 uImage-wd-612-final
+nand erase 0x500000 0x500000
+nand write 0xa00000 0x500000 <size-hex>
+nand erase 0xdd00000 0x500000
+nand write 0xa00000 0xdd00000 <size-hex>
+saveenv
+```
+
+`0x500000` is mtd1 (the kernel) and `0xdd00000` is the fallback copy. Never
+write mtd0 (U-Boot) or mtd6 (stock config). Keep the saved U-Boot environment;
+if it was lost, restore it from `docs/RECOVERY.md` and never pin the root by
+UUID or PARTUUID — the boot contract is device-name independent.
+
+If no USB root is found after the flash, the NAND boot manager starts setup
+mode and serves the installer on port 80.
+
+## Prepare the OS stick
 
 ### Fast path — stream a disk image
 
