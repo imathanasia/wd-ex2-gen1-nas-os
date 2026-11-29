@@ -1,52 +1,58 @@
-# Weltrend MCU (WT6703), protocol & implementation
+# Weltrend MCU on WD My Cloud EX2 Gen1
 
-Source: vendor/community notes from the **WD My Cloud Mirror Gen1** archive
-(`fox-exe.ru/WDMyCloud/WDMyCloud-Mirror/Developing/notes.txt.sh`). The EX2 Gen1 is the
-**same hardware** (the archive's own Info.txt: *"Look for WDMC-Mirror (Gen1), it's the same
-devices"*).
+The board-management MCU is identified as **Weltrend WT69P3** on Gen1 / Mirror
+Gen1 boards. Older notes in this project called it WT6703; that model belongs
+to Gen2 / EX2 Ultra boards and should not be used for Gen1 command choices.
+
+Sources:
+- OpenWrt PR adding a `weltrend,wt69p3` serdev driver for Mirror Gen1:
+  https://github.com/openwrt/openwrt/pull/26584
+- Fox-exe MCU notes: `https://fox-exe.ru/WDMyCloud/Other/Weltrend_MCU/_help.txt`
 
 ## Transport
-`/dev/ttyS1` (UART1, mpp60/61), **115200 8N1**, raw. Frames: `0xFA <len> <cmd> <args...> 0xFB`.
 
-## Commands (vendor frames)
+- `/dev/ttyS1` (UART1, mpp60/mpp61), 115200 8N1.
+- Frames are 7 bytes: `FA <group> <cmd> <a1> <a2> <a3> FB`.
+- ACK: `FA 30 00 00 00 00 FB`.
+- The MCU **does reply** to several commands. The old claim that RX is not
+  wired is wrong; earlier failures were likely baud/command mismatches.
+
+## Verified and useful frames
+
 | Action | Frame |
 |---|---|
-| Device ready / OS load done | `FA 03 01 00 00 00 FB` |
-| **Shutdown (cut power)** | `FA 03 03 01 01 14 FB` |
-| Power LED on | `FA 03 06 01 00 01 FB` |
-| Power LED off | `FA 03 06 00 00 01 FB` |
-| Power LED blink | `FA 03 06 02 00 01 FB` |
-| WoL enable | `FA 03 0A 01 00 00 FB` |
-| WoL disable | `FA 03 0A 00 00 00 FB` |
-| WoL status | `FA 03 0A 02 00 00 FB` |
-| Read RTC date/time | `FA 01 08 01 01 00 FB` |
-| Read board temperature | `FA 03 08 00 00 00 FB` |
+| Ready / OS load done | `FA 03 01 00 00 00 FB` |
+| Shutdown | `FA 03 03 01 01 14 FB` |
+| Reboot | `FA 03 03 02 01 0A FB` |
+| Read temperature | `FA 03 08 00 00 00 FB` |
+| Read RTC | `FA 01 08 01 01 00 FB` |
+| MCU version | `FA 03 05 00 00 00 FB` |
+| WoL enable/disable | `FA 03 0A 01/00 00 00 FB` |
+| PHY power at poweroff | `FA 03 0C 01/00 00 00 FB` |
+| Power LED | `FA 26 00 <mode<<4|color> 00 01 FB` |
 
-**Reads do not return data on this unit** (tested 9600/19200/115200), RX from the MCU
-appears not wired/usable, so every command is used fire-and-forget.
+LED colors: blue=1, yellow=2, red=4. Modes: off=0, on=1, blink=2, breath=4.
+Example blue-on: `FA 26 00 11 00 01 FB`. The old `FA 03 06 ...` LED frames
+are for a different generation and are likely wrong on Gen1.
 
-## GPIO map (from the same notes), matches our DTS
+Unsolicited events reported by the OpenWrt driver: `FA 20` RTC alarm,
+`FA 21` power button, `FA 23` reset button.
+
+## Fan
+
+The Gen1 fan is driven by SoC GPIO (`gpio-fan`), not by MCU PWM commands.
+Keep `wd-fan` on the thermal cooling device. Do not send MCU fan/PWM frames;
+those belong to Gen2 firmware.
+
+## Current implementation notes
+
+- `rescue/wd-mcu` sends the ready, shutdown, WoL, RTC and temperature frames.
+- `wd-mcu.service` runs at boot; the shutdown hook cuts power on poweroff.
+- The power LED command should be migrated to `FA 26 ...` and verified visually.
+- WoL should follow the configured NIC state; do not blindly enable it.
+- A two-step shutdown (prepare + poweroff) is safer than a single frame.
+
+## GPIO map
+
 `6` fan max · `8` fan min · `16` fan power · `32` fan med · `13` USB power ·
-`50` HDD2 state · `51` HDD1 state · `52` HDD2 red · `53` HDD1 red · `54` HDD2 power ·
-`55` HDD2 blue · `56` HDD1 power · `57` HDD1 blue · `64` reset button (active-low)
-
-Our DTS fan GPIOs (mpp6/8/16/32), LEDs (mpp57/55/53/52), USB power (mpp13), reset (mpp64)
-are all correct.
-
-## Implemented on the device
-- `rescue/wd-mcu` -> `/usr/local/sbin/wd-mcu` (`ready|poweroff|led on|off|blink|wol on|off|status|temp|rtc`).
-- `wd-mcu.service` (oneshot, enabled): `ready` + `led on` + `wol on` at boot.
-- `/usr/lib/systemd/system-shutdown/wd-mcu-shutdown`: on **poweroff** sends the shutdown
-  frame so the MCU cuts power (clean power-off instead of a halted-but-powered unit).
-
-## How to verify
-- **Power LED**: `wd-mcu led blink` / `led off` / `led on` (visual).
-- **Clean poweroff**: `poweroff` should now physically turn the unit off (MCU cuts power);
-  power it back on with the front button.
-- **WoL**: `wd-mcu wol on` at boot; test with `wakeonlan <mac>` from another host once the
-  unit is powered off (MCU keeps the NIC alive).
-
-## Firmware container format (reference)
-The stock update file is a header + [uImage | uRamdisk | image.cfs | default.tar.gz |
-uP.bin] with CRC32s per part, codename string ("KingsCa…") and a version string; see the
-vendor notes for the exact 128-byte header layout (not used by our pipeline).
+`52/53/55/57` HDD LEDs · `54/56` HDD power · `64` reset button (active-low).

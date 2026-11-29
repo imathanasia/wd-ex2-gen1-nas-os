@@ -11,6 +11,7 @@ systemd. No serial console and no SSH key are needed in normal use.
 - `docs/START-PL.md` — Polish quick start.
 - `docs/RESCUE.md` — setup mode, backchannel and boot status.
 - `docs/RECOVERY.md` — serial/TFTP last-resort recovery for the seller.
+- `docs/HARDWARE-DIAGNOSTICS.md` — USB3/PCIe diagnostics and the no-kernel overlay path.
 
 ## Release image
 

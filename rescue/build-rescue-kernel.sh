@@ -4,11 +4,12 @@
 # Test via TFTP first; never flash this over the normal kernel until tested.
 set -e
 
-LINUX=${LINUX:-~/wd-build/linux-6.12.117}
+WD_BUILD=${WD_BUILD:-$HOME/wd-build}
+LINUX=${LINUX:-${WD_BUILD}/linux-6.12.117}
 ROOT=${ROOT:-/tmp/wd-rescue-root}
 DTS=${DTS:-arch/arm/boot/dts/marvell/armada-370-wdmc-mirror-gen1-gs.dts}
 DTB=${DTB:-arch/arm/boot/dts/marvell/armada-370-wdmc-mirror-gen1-gs.dtb}
-OUT=${OUT:-~/wd-build/uImage-rescue-embedded}
+OUT=${OUT:-${WD_BUILD}/uImage-rescue-embedded}
 NAND_BUILTIN=${NAND_BUILTIN:-0}
 CROSS=${CROSS:-arm-linux-gnueabihf-}
 

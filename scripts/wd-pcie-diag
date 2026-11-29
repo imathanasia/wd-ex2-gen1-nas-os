@@ -1,0 +1,52 @@
+#!/bin/sh
+# Read-only PCIe/USB diagnostics for the EX2 USB3 enumeration blocker.
+set -u
+PCIDIR=${WD_PCI_DEVICES:-/sys/bus/pci/devices}
+USBDEV=${WD_USB_DEVICES:-/sys/bus/usb/devices}
+PINMUX=${WD_PINMUX_FILE:-/sys/kernel/debug/pinctrl/pinmux-pins}
+PARTS=${WD_PROC_PARTITIONS:-/proc/partitions}
+DEVMEM2=${WD_DEVMEM2:-devmem2}
+
+echo "=== PCIe ports ==="
+for d in "$PCIDIR"/*; do
+  [ -d "$d" ] || continue
+  name=${d##*/}
+  vendor=$(cat "$d/vendor" 2>/dev/null || echo unknown)
+  device=$(cat "$d/device" 2>/dev/null || echo unknown)
+  speed=$(cat "$d/current_link_speed" 2>/dev/null || echo unknown)
+  width=$(cat "$d/current_link_width" 2>/dev/null || echo unknown)
+  echo "PCIe link $name vendor=$vendor device=$device speed=$speed width=$width"
+done
+
+echo "=== PCIE_STAT (bit0 = link down) ==="
+for addr in 0xf1041a04 0xf1081a04; do
+  if command -v "$DEVMEM2" >/dev/null 2>&1; then
+    val=$($DEVMEM2 "$addr" w 2>/dev/null | tail -n 1)
+    case "$val" in
+      *0x*)
+        low=$((val & 1))
+        echo "PCIE_STAT $addr=$val link_down=$low" ;;
+      *)
+        echo "PCIE_STAT $addr=unreadable" ;;
+    esac
+  else
+    echo "PCIE_STAT $addr=devmem2-unavailable"
+  fi
+done
+
+echo "=== Pinmux ( PCIe/USB relevant MPPs ) ==="
+if [ -r "$PINMUX" ]; then
+  grep -E 'mpp(13|53|56|59|60|62)' "$PINMUX" 2>/dev/null || echo "no relevant MPP lines"
+else
+  echo "pinmux unavailable"
+fi
+
+echo "=== USB devices ==="
+if [ -r "$USBDEV" ]; then
+  cat "$USBDEV" 2>/dev/null || true
+else
+  echo "unavailable"
+fi
+
+echo "=== Block devices ==="
+awk 'NR > 2 { print $4 }' "$PARTS" 2>/dev/null || true
