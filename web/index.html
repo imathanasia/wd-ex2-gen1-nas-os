@@ -104,12 +104,13 @@ a{color:inherit;text-decoration:none}
   .wrap{padding:14px}
 }
 </style>
+<link rel="stylesheet" href="/v3.css">
 </head>
 <body>
 <div class="top">
   <div class="brand"><span class="mark">W</span><span>WD NAS</span><span class="sub" id="host">—</span></div>
   <label class="search">⌕ <input id="q" placeholder="Search apps and services…"></label>
-  <a class="iconbtn" href="/storage.html" title="Storage">▤</a><a class="iconbtn" href="/recovery.html" title="Recovery and downloads">?</a><button class="iconbtn" id="theme" title="Toggle theme">☀</button>
+  <a class="iconbtn" href="/storage.html" title="Storage">▤</a><a class="iconbtn" href="/recovery.html" title="Recovery and downloads">?</a><button class="iconbtn deck-toggle" id="deck-toggle" aria-expanded="false" aria-controls="deck" title="Operations deck">◎ Deck</button><button class="iconbtn" id="theme" title="Toggle theme">☀</button>
 </div>
 
 <div class="wrap">
@@ -192,6 +193,37 @@ a{color:inherit;text-decoration:none}
 <div style="text-align:center;color:var(--faint);font-size:11px;padding:14px 0 4px">WD My Cloud EX2 Gen1 · <a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os" style="color:var(--accent2)">Project ↗</a> · custom build by ImAthanasia · build: EX2-Gen1-v2</div>
 </div>
 
+<div class="deck-backdrop" id="deck-backdrop"></div>
+<aside class="deck" id="deck" aria-hidden="true" aria-label="Operations deck">
+  <canvas id="signal-field" aria-hidden="true"></canvas>
+  <header><h2>Operations deck</h2><span class="sub">live instrument</span><button class="deck-close" id="deck-close" aria-label="Close deck">×</button></header>
+  <div class="deck-body">
+    <section class="deck-section">
+      <h3>Service orbit</h3>
+      <div class="orbit" id="orbit"><div class="orbit-core" id="orbit-core">—</div></div>
+      <div class="orbit-legend"><span><i class="legend-dot ok"></i>active</span><span><i class="legend-dot warn"></i>attention</span><span><i class="legend-dot bad"></i>failed</span></div>
+    </section>
+    <section class="deck-section">
+      <h3>Capacity</h3>
+      <div class="capacity"><div class="dial" id="capacity-dial"><b id="capacity-text">—</b></div><div class="meta" id="capacity-meta">Reading disk usage…</div></div>
+    </section>
+    <section class="deck-section">
+      <h3>Signal history</h3>
+      <ul class="timeline" id="signal-timeline"><li><div>Watching for status changes. Open this panel after a fault to see when it changed.</div></li></ul>
+    </section>
+    <section class="deck-section">
+      <h3>Quick actions</h3>
+      <div class="quick">
+        <a href="/storage.html"><svg class="icon"><use href="/icons.svg#i-drive"></use></svg>Storage</a>
+        <a href="/recovery.html"><svg class="icon"><use href="/icons.svg#i-recovery"></use></svg>Recovery</a>
+        <a href="/help.html"><svg class="icon"><use href="/icons.svg#i-help"></use></svg>Help</a>
+        <a href="/status.json"><svg class="icon"><use href="/icons.svg#i-network"></use></svg>Raw status</a>
+      </div>
+    </section>
+  </div>
+</aside>
+<script src="/deck.js" defer></script>
+<script src="/signal-field.js" defer></script>
 <script>
 const HOST=location.hostname||"nas";
 const AUTH="Basic "+btoa("admin:WdNasControl2026");

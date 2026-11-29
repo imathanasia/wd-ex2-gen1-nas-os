@@ -35,6 +35,10 @@ case "$MODE" in
     install -D -m 0644 "$ROOT/web/recovery.html" "$TARGET/var/www/homer/recovery.html"
     install -D -m 0644 "$ROOT/web/help.html" "$TARGET/var/www/homer/help.html"
     install -D -m 0644 "$ROOT/web/index.html" "$TARGET/var/www/homer/index.html"
+    install -D -m 0644 "$ROOT/web/v3.css" "$TARGET/var/www/homer/v3.css"
+    install -D -m 0644 "$ROOT/web/deck.js" "$TARGET/var/www/homer/deck.js"
+    install -D -m 0644 "$ROOT/web/signal-field.js" "$TARGET/var/www/homer/signal-field.js"
+    install -D -m 0644 "$ROOT/web/icons.svg" "$TARGET/var/www/homer/icons.svg"
     install -D -m 0755 "$ROOT/web/api/storage" "$TARGET/var/www/homer/cgi-bin/storage.cgi"
     install -D -m 0644 "$ROOT/rescue/lighttpd-wd-storage.conf" \
       "$TARGET/etc/lighttpd/conf-available/99-wd-storage.conf"
