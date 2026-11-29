@@ -141,6 +141,18 @@ a{color:inherit;text-decoration:none}
   </aside>
 
   <main class="main">
+    <section class="card ops-card">
+      <div class="ops-main">
+        <div><h2>Operations</h2><p class="ops-lead" id="ops-summary">Live service health, capacity and signal history.</p></div>
+        <button class="v3btn deck-open" data-deck-open aria-controls="deck">Open deck</button>
+      </div>
+      <div class="ops-mini">
+        <div><span>Services</span><b id="ops-services">—</b></div>
+        <div><span>Capacity</span><b id="ops-capacity">—</b></div>
+        <div><span>Signal</span><b class="ok" id="ops-signal">live</b></div>
+      </div>
+    </section>
+
     <section>
       <h2 style="margin:0 0 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)">Start here</h2>
       <div class="tiles" id="tiles"></div>
