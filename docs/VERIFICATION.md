@@ -13,8 +13,12 @@ Observed:
 ```text
 == tests/test-boot-state.sh
 PASS: 3 cases
+== tests/test-build-paths.sh
+PASS: build paths
 == tests/test-docs-contract.sh
 PASS: 5 cases
+== tests/test-hardware-docs.sh
+PASS: hardware readiness docs
 == tests/test-installer.sh
 PASS: 7 cases
 == tests/test-password-ssh.sh
@@ -27,8 +31,12 @@ PASS: staging
 PASS: 5 cases
 == tests/test-wd-build-golden-rootfs.sh
 PASS: 6 cases
+== tests/test-wd-build-overlay.sh
+PASS: overlay builder
 == tests/test-wd-fix-fstab.sh
 PASS: 7 cases
+== tests/test-wd-pcie-diag.sh
+PASS: pcie diagnostics
 == tests/test-wd-prepare-stick.sh
 PASS: 8 cases
 == tests/test-wd-root-probe.sh

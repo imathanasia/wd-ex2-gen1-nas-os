@@ -51,6 +51,8 @@ EOF
   chmod +x "$BIN/$name"
 }
 make_stub mount 'exit 0'
+make_stub mdadm 'exit 0'
+export WD_ROOT_DEVICE=/dev/sda
 PASS=0
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -88,6 +90,15 @@ echo "$OUT" | grep -q '"job_id"' || fail "job id missing: $OUT"
 [ -s "$JOBS" ] || fail "job not recorded in backchannel"
 grep -q '^mount ' "$CALLS" || fail "format-data did not mount /srv/nas"
 grep -q 'LABEL=nas /srv/nas' "$WD_STORAGE_FSTAB" || fail "format-data did not update fstab"
+PASS=$((PASS + 1))
+
+post 'action=format-data&device=/dev/sda&confirm=ERASE' "$AUTH"
+echo "$OUT" | grep -q '400' || fail "root disk accepted for format: $OUT"
+PASS=$((PASS + 1))
+
+: > "$CALLS"
+post 'action=create-raid1&device=/dev/sdb,/dev/sdc&confirm=ERASE' "$AUTH"
+grep -q '^mdadm .* /dev/sdb /dev/sdc' "$CALLS" || fail "RAID1 arguments not split: $(cat "$CALLS")"
 PASS=$((PASS + 1))
 
 echo "PASS: $PASS cases"

@@ -27,10 +27,17 @@ case "$1" in
   poweroff) _send '\372\003\003\001\001\024\373'; echo "sent: shutdown" ;;
   led)
     case "$2" in
-      on)    _send '\372\003\006\001\000\001\373'; echo "led: on" ;;
-      off)   _send '\372\003\006\000\000\001\373'; echo "led: off" ;;
-      blink) _send '\372\003\006\002\000\001\373'; echo "led: blink" ;;
+      on)    _send '\372\003\006\001\000\001\373'; echo "led: on (legacy, unverified on Gen1)" ;;
+      off)   _send '\372\003\006\000\000\001\373'; echo "led: off (legacy, unverified on Gen1)" ;;
+      blink) _send '\372\003\006\002\000\001\373'; echo "led: blink (legacy, unverified on Gen1)" ;;
       *) echo "usage: wd-mcu led {on|off|blink}" >&2; exit 2 ;;
+    esac ;;
+  led26)
+    case "$2" in
+      on)    _send '\372\046\000\021\000\001\373'; echo "led26: blue on" ;;
+      off)   _send '\372\046\000\000\000\001\373'; echo "led26: off" ;;
+      blink) _send '\372\046\000\041\000\001\373'; echo "led26: blue blink" ;;
+      *) echo "usage: wd-mcu led26 {on|off|blink}" >&2; exit 2 ;;
     esac ;;
   wol)
     case "$2" in

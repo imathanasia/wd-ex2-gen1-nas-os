@@ -7,6 +7,15 @@ manager. If it does not, see `docs/RECOVERY.md`; the first flash is seller-side.
 
 ### Option A — offline script on a Linux computer
 
+Download the release asset and its checksum first:
+
+```sh
+wget https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/download/v1.0.0/wd-release-final-20261118T013725Z.tar.xz
+wget https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/download/v1.0.0/wd-release-final-20261118T013725Z.tar.xz.sha256
+```
+
+Then prepare the stick:
+
 ```sh
 scripts/wd-prepare-stick --device /dev/sdX \
   --tarball /absolute/path/wd-release-final-20261118T013725Z.tar.xz \

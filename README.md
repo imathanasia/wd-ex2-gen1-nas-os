@@ -63,6 +63,6 @@ the first device by name. UUID, PARTUUID and labels are informational only.
 
 - 512 MB RAM; no NEON; keep on-demand apps modest.
 - USB3 enumeration on this board can be sensitive to cold/warm resets. See
-  `docs/RECOVERY.md` if no USB device appears.
+  `docs/HARDWARE-DIAGNOSTICS.md` if no USB device appears.
 - Password root login is convenient for a newbie but must not be exposed to
   the internet.

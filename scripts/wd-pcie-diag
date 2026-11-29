@@ -21,14 +21,14 @@ done
 echo "=== PCIE_STAT (bit0 = link down) ==="
 for addr in 0xf1041a04 0xf1081a04; do
   if command -v "$DEVMEM2" >/dev/null 2>&1; then
-    val=$($DEVMEM2 "$addr" w 2>/dev/null | tail -n 1)
-    case "$val" in
-      *0x*)
-        low=$((val & 1))
-        echo "PCIE_STAT $addr=$val link_down=$low" ;;
-      *)
-        echo "PCIE_STAT $addr=unreadable" ;;
-    esac
+    raw=$($DEVMEM2 "$addr" w 2>/dev/null)
+    val=$(printf '%s\n' "$raw" | grep -o '0x[0-9A-Fa-f]\{8\}' | tail -n 1)
+    if [ -n "$val" ]; then
+      low=$((val & 1))
+      echo "PCIE_STAT $addr=$val link_down=$low"
+    else
+      echo "PCIE_STAT $addr=unreadable"
+    fi
   else
     echo "PCIE_STAT $addr=devmem2-unavailable"
   fi
@@ -42,7 +42,11 @@ else
 fi
 
 echo "=== USB devices ==="
-if [ -r "$USBDEV" ]; then
+if [ -d "$USBDEV" ]; then
+  for d in "$USBDEV"/*; do
+    [ -e "$d" ] && echo "${d##*/}"
+  done
+elif [ -r "$USBDEV" ]; then
   cat "$USBDEV" 2>/dev/null || true
 else
   echo "unavailable"

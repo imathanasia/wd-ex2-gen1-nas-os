@@ -96,12 +96,14 @@ appliance cannot be updated.
 Verified from primary sources or local observations:
 
 - systemd documents `/` as an initrd-era mount; when root is already mounted,
-  no `/` line is required. `systemd-remount-fs.service` is a no-op without a
-  matching fstab entry. Sources: `https://systemd.io/MOUNT_REQUIREMENTS/`,
+  no `/` line is required. `systemd-remount-fs.service` applies options from
+  fstab and the partition table, so the practical rule is to omit `/` when the
+  boot manager already mounted it `rw`. Sources:
+  `https://systemd.io/MOUNT_REQUIREMENTS/`,
   `https://freedesktop.org/software/systemd/man/latest/systemd-remount-fs.service.html`.
-- `fstab(5)` warns that `UUID=` is filesystem-specific and `LABEL=` is portable
-  but not guaranteed unique. Source:
-  `https://man7.org/linux/man-pages/man5/fstab.5.html`.
+- `fstab(5)` recommends `LABEL=` or `UUID=` over device paths. Portability here
+  comes from removing `/` from fstab, not from claiming one identifier is
+  inherently better. Source: `https://man7.org/linux/man-pages/man5/fstab.5.html`.
 - Debian bookworm `dropbear(8)` documents `-s` = disable password logins,
   `-g` = disable password logins for root, `-w` = disallow root logins. There
   is **no `-B` option in this version**. Source:
@@ -366,6 +368,7 @@ Implementation status is tracked in `docs/VERIFICATION.md`.
 - A boot-time PCIe remove/rescan fallback is used on some uPD72020x systems.
   We already tried rescan and `reset_subordinate` on the current device without
   recovering the endpoint, so this is not treated as a fix here.
-- A Russian 2025–2026 guide for EX2 / Mirror Gen1 reports that some flash drives
-  boot while others do not, reinforcing the need for two-stick verification:
-  Wayback: `https://web.archive.org/web/2026/https://4pda.to/forum/index.php?showtopic=467828`.
+- A long-running Russian WD My Cloud Mirror FAQ thread is archived at
+  `https://web.archive.org/web/2026/https://4pda.to/forum/index.php?showtopic=467828`.
+  The captured pages do not support a specific "some sticks boot" quote; two-stick
+  verification remains a project decision, not a sourced claim from that page.

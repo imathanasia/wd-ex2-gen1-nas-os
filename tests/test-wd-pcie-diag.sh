@@ -16,18 +16,18 @@ printf '0x11ab\n' > "$TMP/pci/0000:00:02.0/vendor"
 printf '0x6710\n' > "$TMP/pci/0000:00:02.0/device"
 printf '2.5 GT/s PCIe\n' > "$TMP/pci/0000:00:02.0/current_link_speed"
 printf '1\n' > "$TMP/pci/0000:00:02.0/current_link_width"
-printf 'usb1\nusb2\n1-0:1.0\n' > "$TMP/usb/devices"
+mkdir -p "$TMP/usb/usb1" "$TMP/usb/usb2" "$TMP/usb/1-0:1.0"
 printf 'pin mpp60 (gpio): device 0000:00:01.0\n' > "$TMP/pinctrl/pinmux-pins"
 printf 'major minor #blocks name\n\n   8 0 312571224 sda\n' > "$TMP/partitions"
 
 cat > "$TMP/devmem2" <<'EOF'
 #!/bin/sh
-echo "0x00000001"
+echo "Read at address 0xF1041A04 (0xb6f00000): 0x00000001"
 EOF
 chmod +x "$TMP/devmem2"
 
 OUT=$(
-  WD_PCI_DEVICES="$TMP/pci" WD_USB_DEVICES="$TMP/usb/devices" \
+  WD_PCI_DEVICES="$TMP/pci" WD_USB_DEVICES="$TMP/usb" \
   WD_PINMUX_FILE="$TMP/pinctrl/pinmux-pins" WD_PROC_PARTITIONS="$TMP/partitions" \
   WD_DEVMEM2="$TMP/devmem2" sh "$DIAG"
 ) || fail "diagnostic exited non-zero"
