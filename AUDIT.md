@@ -43,7 +43,7 @@
 
 ## Verification
 
-All 28 test scripts pass on `main` at this audit point. Syntax checks and live
+All 29 test scripts pass on `main` at this audit point. Syntax checks and live
 endpoint checks passed for `/`, `/help.html`, `/storage.html`, `/recovery.html`,
 `/cgi-bin/storage.cgi`, `/v3.css`, `/deck.js`, `/signal-field.js`, `/icons.svg`
 and `/status.json`.
@@ -135,3 +135,18 @@ Critical current finding: the NAS was booted from an old 3.8 GB stick (golden
 `20261129T025327Z`) rather than the new Transcend 128 GB stick, which explains
 failed SSH/NFS/Transmission/minidlna. The correct stick must be inserted and
 cold booted before final signoff.
+
+## README banner and gallery restored (2026-11-29)
+
+- User wanted the repository landing page to look like the old one (commit
+  `2f08abc`): top banner plus a screenshot gallery, not plain text.
+- Refreshed the published `docs/banner.png` to EX2-Gen1-v2 with a
+  `v3 UI + OPS DECK` badge (source HTML stays local-only by `.gitignore`);
+  rebuilt `README.md` with the banner, a four-image
+  live gallery, badges, start-here links, release image, the full credentials
+  table, boot contract, layout, limits and licence.
+- Installed live captures in `docs/screenshots/` as `dashboard.png`,
+  `storage.png`, `help.png` and `recovery.png`. Deck/mobile captures can be
+  added later without changing the layout.
+- Added `tests/test-readme-gallery.sh` so banner, gallery and every referenced
+  screenshot must exist; suite is 29/29.
