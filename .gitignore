@@ -12,6 +12,8 @@ keys/
 *.mod.c
 *.cmd
 *.img
+build/*.tar.xz*
+build/*.7z*
 *.wrapped
 uImage*
 zImage*

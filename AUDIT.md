@@ -167,3 +167,14 @@ cold booted before final signoff.
   is a one-time first-install step and only later a last resort.
 - `tests/test-first-install-docs.sh` enforces the section, every image, the
   credit, the cross-links and the runbook wording. Suite is 30/30.
+
+## Handoff cleanup (2026-11-29)
+
+- Owner closed the project and asked for temp/build junk to be removed while
+  keeping everything needed for a future rebuild. See `docs/REBUILD-STATE.md`.
+- The final golden tarball, its digest/report, the 6.12 kernel config and the
+  recorded image/7z digests now live in this repository folder (`build/`,
+  `logs/`). Generated `.img`/`.7z`, superseded golden trees, staging copies and
+  preview servers were deleted from pve after the digests were preserved.
+- `/tmp` on both rea and pve is clear of WD project files; no preview servers
+  or loop devices remain. No device was powered, replugged or written.
