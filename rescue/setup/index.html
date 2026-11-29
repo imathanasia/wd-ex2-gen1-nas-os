@@ -57,7 +57,11 @@ select,input[type=text],#confirm{flex:1;min-width:160px;padding:9px 11px;border:
   <div class=body>
    <div class=state><span class=dot></span> <span data-i18n=state>Setup / recovery mode</span></div>
    <ol><li data-i18n=step1><b>Insert a USB 3.0 stick with <code>rootfs.tar.xz</code></b> (FAT32 or ext4) — the installer finds it automatically.</li><li data-i18n=step2>Plug in one or two SATA disks for your data.</li><li data-i18n=step3>Review the detected devices, then dry-run before installing.</li></ol>
-   <div class=hint data-i18n=hint>Nothing is written until you type <code>ERASE</code> and press Install. If you already have a bootable Debian USB stick, remove it, re-insert and reboot — this page only appears when no OS is found.</div>
+    <div class=hint data-i18n=hint>Nothing is written until you type <code>ERASE</code> and press Install. If you already have a bootable Debian USB stick, remove it, re-insert and reboot — this page only appears when no OS is found.</div>
+    <div class=hint>Need the image? <a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os" target="_blank" rel="noopener">Project page</a> ·
+     <a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/tag/v1.0.0" target="_blank" rel="noopener">Latest download</a> ·
+     <a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/download/v1.0.0/wd-release-final-20261118T013725Z.tar.xz" target="_blank" rel="noopener">golden tarball</a></div>
+
    <h2 data-i18n=devices>Detected block devices</h2><div id=list><div class=empty>scanning…</div></div>
    <div class=install><h2 data-i18n=install>Install</h2>
     <div class=row><label data-i18n=ostarget>OS target (USB stick recommended)</label><select id=os></select></div>
@@ -74,7 +78,8 @@ select,input[type=text],#confirm{flex:1;min-width:160px;padding:9px 11px;border:
 
    </div>
   </div>
-  <div class=foot><span>Custom build by ImAthanasia · build: EX2-Gen1-v1</span><span><a href="https://github.com/ImAthanasia">GitHub ↗</a> · setup mode</span></div>
+   <div class=foot><span>Custom build by ImAthanasia · build: EX2-Gen1-v1</span><span><a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os" target="_blank" rel="noopener">Project on GitHub ↗</a> · setup mode</span></div>
+
  </div>
 </div>
 <script>
