@@ -25,6 +25,10 @@ sudo dd if=wd-ex2-golden-4g.img of=/dev/sdX bs=4M status=progress conv=fsync
 sync
 ```
 
+On Windows, USB Image Tool from https://www.alexpage.de can write these `.img`
+files directly. Select the whole USB disk, not a partition, and confirm the
+device before writing.
+
 Do not point this at a disk containing data you need. To use a larger disk,
 grow the partition and filesystem after writing:
 
@@ -35,7 +39,7 @@ sudo resize2fs /dev/sdX1
 
 ### Option A — offline script on a Linux computer
 
-Download the release asset and its checksum first:
+Download from [the latest release](https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest) the asset and checksum:
 
 ```sh
 wget https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/download/v1.0.0/wd-release-final-20261118T013725Z.tar.xz

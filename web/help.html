@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WD NAS — Help</title>
+<style>
+:root{--bg:#0a0f16;--card:#121d29;--line:#24384a;--tx:#e8f1fa;--mut:#8ea3b8;--acc:#3aa0ff;--ok:#2fbf71}
+*{box-sizing:border-box}body{margin:0;color:var(--tx);font:14px/1.6 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg)}
+.topbar{display:flex;align-items:center;gap:18px;padding:14px 22px;border-bottom:1px solid var(--line)}
+.brand{font-weight:700}.brand a{color:var(--tx);text-decoration:none}nav{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}
+nav a{color:var(--mut);text-decoration:none;font-size:13px}nav a:hover{color:var(--tx)}
+.wrap{max-width:900px;margin:0 auto;padding:26px 22px 40px}h1{font-size:26px;margin:6px 0 4px}.sub{color:var(--mut);margin-bottom:20px}
+h2{font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:var(--mut);margin:24px 0 8px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;margin:8px 0}
+summary{cursor:pointer;padding:12px 0;font-weight:600}details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+p{margin:8px 0}code{background:#0a1017;border:1px solid #1a2530;border-radius:6px;padding:1px 6px;font:12px ui-monospace,monospace;color:#bfe9f2}
+pre{background:#0a1017;border:1px solid #1a2530;border-radius:10px;padding:10px 12px;overflow:auto;font:12px ui-monospace,monospace;color:#cfe3ee}
+a{color:var(--acc)}.note{border-left:3px solid #e6a23c;padding:6px 12px;background:#1a1607;color:#e8d79a;border-radius:6px;margin:10px 0}
+footer{padding:24px;text-align:center;color:var(--mut);font-size:12px;border-top:1px solid var(--line);margin-top:20px}
+</style></head><body>
+<div class="topbar"><div class="brand"><a href="/">WD NAS</a></div><nav>
+<a href="/">Hub</a><a href="/storage.html">Storage</a><a href="/recovery.html">Recovery</a>
+<a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os" target="_blank" rel="noopener">Project</a>
+<a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest" target="_blank" rel="noopener">Latest release</a>
+</nav></div>
+<div class="wrap">
+<h1>Help &amp; how-tos</h1><div class="sub">Build EX2-Gen1-v2 · Debian 12 armhf · kernel 6.12.117-wdnas · host <span id="host">this NAS</span>.</div>
+
+<h2>Files and sharing</h2>
+<details open><summary>Access files</summary>
+<p><b>Samba:</b> <code>\\<span class="host">this-host</span>\nas</code> or <code>smb://<span class="host">this-host</span>/nas</code>. User <code>nas</code>.</p>
+<p><b>NFS:</b> <code><span class="host">this-host</span>:/srv/nas</code>. NFSv4.1/4.2 are disabled by default for CVE-2026-99362 mitigation.</p>
+<p><b>Web:</b> <a href="http://wdmycloud:8080" class="hostlink" data-port="8080">FileBrowser :8080</a> · Copyparty :3923 when enabled.</p>
+</details>
+
+<h2>Accounts</h2>
+<details open><summary>Default logins — change before internet exposure</summary>
+<p>SSH and serial: <code>root</code> / <code>wdnas2026</code> (no key required).</p>
+<p>Samba: <code>nas</code> / <code>1234</code>. FileBrowser: <code>admin</code> / <code>WdNas2026Admin</code>.</p>
+<p>AdGuard: <code>admin</code> / <code>WdNasGuard2026</code>. Storage/control: <code>admin</code> / <code>WdNasControl2026</code>.</p>
+</details>
+
+<h2>Storage</h2>
+<details open><summary>Disks, RAID, SMART</summary>
+<p>Open <a href="/storage.html">Storage</a> to format a data disk, create RAID1, or run a SMART check. Destructive actions require typing <code>ERASE</code>.</p>
+</details>
+
+<h2>Recovery and downloads</h2>
+<details open><summary>Images and documentation</summary>
+<p>Open <a href="/recovery.html">Recovery</a> for direct links, or use
+<a href="https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest">the latest release</a>.</p>
+<p>USB Image Tool from <a href="https://www.alexpage.de" target="_blank" rel="noopener">alexpage.de</a> is a convenient Windows tool for writing <code>.img</code> files.</p>
+</details>
+</div>
+<footer>Custom build by ImAthanasia · build EX2-Gen1-v2</footer>
+<script>
+const h=location.hostname||'wdmycloud';
+document.getElementById('host').textContent=h;
+document.querySelectorAll('.host').forEach(e=>e.textContent=h);
+document.querySelectorAll('.hostlink').forEach(a=>a.href=`http://${h}:${a.dataset.port}`);
+</script>
+</body></html>
