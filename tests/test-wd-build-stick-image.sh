@@ -46,6 +46,8 @@ PATH="$BIN:$PATH" sh "$BUILD" --tarball "$TMP/base.tar" --out "$OUT" --size 8M |
 [ -f "$OUT" ] || fail "image not created"
 [ -f "$OUT.sha256" ] || fail "digest sidecar missing"
 grep -q '^sfdisk ' "$CALLS" || fail "partition table not written"
+grep -q 'label: dos' "$ROOT/scripts/wd-build-stick-image" || fail "sfdisk script missing DOS label"
+grep -q '2048,,83,\*' "$ROOT/scripts/wd-build-stick-image" || fail "sfdisk partition line wrong"
 grep -q '^mkfs.ext4 .*rootfs' "$CALLS" || fail "ext4 label not set"
 grep -q '/dev/loop99p1' "$CALLS" || fail "ext4 not written to partition"
 grep -q '^losetup -d' "$CALLS" || fail "loop device not detached"
