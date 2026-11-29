@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
 
+if [ "$(id -u)" -ne 0 ]; then
+  echo "wd-build-golden-rootfs must run as root to emit root-owned files" >&2
+  exit 1
+fi
+
 SRC=
 OUT=
 while [ "$#" -gt 0 ]; do
@@ -70,6 +75,8 @@ rm -f "$WORK"/etc/ssh/ssh_host_* "$WORK/etc/machine-id" \
   "$WORK/var/lib/dbus/machine-id" 2>/dev/null || true
 rm -f "$WORK"/etc/wireguard/*.key 2>/dev/null || true
 rm -f "$WORK"/etc/NetworkManager/system-connections/*.nmconnection 2>/dev/null || true
+
+chown -R 0:0 "$WORK"
 
 NAME=wd-golden-$STAMP.tar.xz
 TARGET=$OUT/$NAME
