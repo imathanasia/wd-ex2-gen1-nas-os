@@ -1,7 +1,8 @@
 # Web UI
 
-The live dashboard runs at `/` on the NAS. It reads `/status.json` and
-`/diag.json` every 15 seconds.
+The live dashboard runs at `/` on the NAS. It reads `/diag.json` and
+`http://<host>:8081/api/status` every 15 seconds, with `/status.json` as a
+fallback. Service switches use `http://<host>:8081/api/toggle`.
 
 The top bar holds the name, current host and a search box. The left rail shows
 the core service count, CPU temperature, fan speed, memory, load, storage use,

@@ -30,7 +30,7 @@ until every item below is checked and the user has explicitly approved release.
 - [x] Password SSH works; first-boot host key service is staged.
 - [x] NFS2ROOT mitigation staged (`vers4.1=n`, `vers4.2=n`).
 - [x] Golden builder forces root ownership of archive contents.
-- [ ] Transmission/minidlna service ownership and config fixes baked into image.
+- [x] Transmission/minidlna/navidrome service ownership and config fixes baked into image.
 - [ ] `.img` builder works with real `sfdisk` and produces verified `.img`/`.7z`.
 - [ ] Hardware Pass 2: cold boot from a freshly written stick with no serial.
 - [ ] NAND appliance overlay tested; NAND flash only after explicit approval.
@@ -38,22 +38,22 @@ until every item below is checked and the user has explicitly approved release.
 ## UI gates
 
 - [x] v3 tokens, local icons, Operations deck, raw WebGL signal field exist.
-- [ ] Deck has a visible in-page entry and is integrated into the main layout.
-- [ ] WebGL loop stops when deck is closed; reduced-motion respected.
-- [ ] Service orbit shows all services and history records non-OK transitions.
-- [ ] Storage page uses `.img` wording, empty states, and safe confirmations.
-- [ ] Live host/IP used instead of hardcoded addresses.
-- [ ] No CDN, no external fonts, no runtime remote assets.
-- [ ] Pico CSS: borrow only `color-scheme`/token patterns; no vendored framework.
+- [x] Deck has a visible in-page entry and is integrated into the main layout.
+- [x] WebGL loop stops when deck is closed; reduced-motion respected.
+- [x] Service orbit shows all services and history records non-OK transitions.
+- [x] Storage page uses `.img` wording, empty states, and safe confirmations.
+- [x] Live host/IP used instead of hardcoded addresses.
+- [x] No CDN, no external fonts, no runtime remote assets.
+- [x] Pico CSS: borrow only `color-scheme`/token patterns; no vendored framework.
 
 ## Documentation gates
 
-- [ ] `.img` is primary in README, INSTALL, RECOVERY, USB checklist, STATUS, AUDIT.
-- [ ] Tarball is documented as source rootfs, not the end-user download.
-- [ ] Recovery links use `/releases/latest`; direct links only as fallback.
-- [ ] `docs/UI.md` matches current dashboard (Storage, not Toggles).
-- [ ] `docs/design/2026-11-29-ui-v3.md` matches actual WebGL decision.
-- [ ] Release-gate notes updated after final audit.
+- [x] `.img` is primary in README, INSTALL, RECOVERY, USB checklist, STATUS, AUDIT.
+- [x] Tarball is documented as source rootfs, not the end-user download.
+- [x] Recovery links use `/releases/latest`; direct links only as fallback.
+- [x] `docs/UI.md` matches current dashboard (Storage, not Toggles).
+- [x] `docs/design/2026-11-29-ui-v3.md` matches actual WebGL decision.
+- [x] Release-gate notes updated after final audit.
 
 ## Research conclusions to preserve
 
