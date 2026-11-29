@@ -5,6 +5,34 @@ manager. If it does not, see `docs/RECOVERY.md`; the first flash is seller-side.
 
 ## 1. Prepare a flash drive
 
+### Fast path — stream a disk image
+
+Build once on a Linux computer with root rights:
+
+```sh
+scripts/wd-build-stick-image \
+  --tarball /absolute/path/wd-golden-<stamp>.tar.xz \
+  --out wd-ex2-golden-4g.img --size 3G
+```
+
+This writes a 3 GiB MBR/ext4 image labelled `rootfs`, containing the golden
+rootfs with root-owned files, a portable `/etc/fstab`, the documented password
+and the first-boot services. The `.img` and its optional `.7z` archive are
+digest-verified. Write the whole disk in one stream:
+
+```sh
+sudo dd if=wd-ex2-golden-4g.img of=/dev/sdX bs=4M status=progress conv=fsync
+sync
+```
+
+Do not point this at a disk containing data you need. To use a larger disk,
+grow the partition and filesystem after writing:
+
+```sh
+sudo parted /dev/sdX resizepart 1 100%
+sudo resize2fs /dev/sdX1
+```
+
 ### Option A — offline script on a Linux computer
 
 Download the release asset and its checksum first:

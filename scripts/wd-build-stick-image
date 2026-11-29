@@ -1,0 +1,83 @@
+#!/bin/sh
+# Build a one-stream MBR/ext4 disk image for fast USB writes.
+set -eu
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "wd-build-stick-image must run as root" >&2
+  exit 1
+fi
+
+TARBALL=
+OUT=
+SIZE=3G
+SHASUM=
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    --tarball)
+      [ "$#" -ge 2 ] || { echo "missing --tarball" >&2; exit 1; }
+      TARBALL=$2; shift 2 ;;
+    --out)
+      [ "$#" -ge 2 ] || { echo "missing --out" >&2; exit 1; }
+      OUT=$2; shift 2 ;;
+    --size)
+      [ "$#" -ge 2 ] || { echo "missing --size" >&2; exit 1; }
+      SIZE=$2; shift 2 ;;
+    --sha256)
+      [ "$#" -ge 2 ] || { echo "missing --sha256" >&2; exit 1; }
+      SHASUM=$2; shift 2 ;;
+    *) echo "unknown argument: $1" >&2; exit 1 ;;
+  esac
+done
+[ -n "$TARBALL" ] || { echo "usage: wd-build-stick-image --tarball <file> --out <image> [--size 3G]" >&2; exit 1; }
+[ -n "$OUT" ] || { echo "usage: wd-build-stick-image --tarball <file> --out <image>" >&2; exit 1; }
+[ -f "$TARBALL" ] || { echo "tarball not found: $TARBALL" >&2; exit 1; }
+
+SUMFILE=${SHASUM:-$TARBALL.sha256}
+[ -f "$SUMFILE" ] || { echo "missing SHA-256 sidecar: $SUMFILE" >&2; exit 1; }
+WANT=$(cut -d' ' -f1 "$SUMFILE")
+GOT=$(sha256sum "$TARBALL" | cut -d' ' -f1)
+[ "$WANT" = "$GOT" ] || { echo "source SHA-256 mismatch" >&2; exit 1; }
+
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+FIX=${WD_FIX_FSTAB:-$HERE/wd-fix-fstab}
+if [ -n "${WD_ROOT:-}" ]; then
+  WORK=$WD_ROOT
+  KEEP_WORK=1
+else
+  WORK=$(mktemp -d "${TMPDIR:-/tmp}/wd-stick-image.XXXXXX")
+  KEEP_WORK=0
+fi
+[ "$KEEP_WORK" = 1 ] || trap 'rm -rf "$WORK"' EXIT HUP INT TERM
+mkdir -p "$WORK"
+
+case $(od -An -tx1 -N6 "$TARBALL" | tr -d ' \n') in
+  fd377a585a00*) tar -C "$WORK" -xJf "$TARBALL" ;;
+  1f8b*)         tar -C "$WORK" -xzf "$TARBALL" ;;
+  *)             tar -C "$WORK" -xf "$TARBALL" ;;
+esac
+
+[ -f "$WORK/etc/fstab" ] || { echo "missing /etc/fstab in tarball" >&2; exit 1; }
+sh "$FIX" "$WORK/etc/fstab"
+if [ -f "$WORK/etc/shadow" ]; then
+  HASH=$(printf '%s\n' wdnas2026 | openssl passwd -6 -salt wd-ex2-golden -stdin)
+  awk -v h="$HASH" 'BEGIN { FS=OFS=":" } $1 == "root" { $2=h } { print }' \
+    "$WORK/etc/shadow" > "$WORK/etc/shadow.new"
+  mv "$WORK/etc/shadow.new" "$WORK/etc/shadow"
+  chmod 600 "$WORK/etc/shadow"
+fi
+chown -R 0:0 "$WORK"
+
+truncate -s "$SIZE" "$OUT"
+printf 'o\nn\np\n1\n\n\nw\n' | sfdisk "$OUT" >/dev/null
+
+LOOP=$(losetup --find --show --partscan "$OUT")
+mkfs.ext4 -F -L rootfs -d "$WORK" "${LOOP}p1" >/dev/null
+sync
+losetup -d "$LOOP"
+
+( cd "$(dirname "$OUT")" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256" )
+if [ "${WD_NO_7Z:-0}" != 1 ] && command -v 7z >/dev/null 2>&1; then
+  7z a -t7z -mx=7 "$OUT.7z" "$OUT" >/dev/null
+  ( cd "$(dirname "$OUT")" && sha256sum "$(basename "$OUT").7z" > "$(basename "$OUT").7z.sha256" )
+fi
+echo "$OUT"
