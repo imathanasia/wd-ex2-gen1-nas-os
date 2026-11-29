@@ -1,0 +1,57 @@
+#!/bin/sh
+# Build-time service fixes for the golden rootfs.
+set -eu
+ROOT=${1:-}
+[ -n "$ROOT" ] && [ -d "$ROOT" ] || { echo "usage: wd-service-fixes <root>" >&2; exit 1; }
+
+uid() { awk -F: -v n="$1" '$1 == n { print $3; exit }' "$ROOT/etc/passwd"; }
+gid() { awk -F: -v n="$1" '$1 == n { print $3; exit }' "$ROOT/etc/group"; }
+
+NAS_UID=$(uid nas); NAS_GID=$(gid nas)
+MINI_UID=$(uid minidlna); MINI_GID=$(gid minidlna)
+[ -n "$NAS_UID" ] && [ -n "$NAS_GID" ] || { echo "nas user missing" >&2; exit 1; }
+[ -n "$MINI_UID" ] && [ -n "$MINI_GID" ] || { echo "minidlna user missing" >&2; exit 1; }
+
+install -d -o "$NAS_UID" -g "$NAS_GID" -m 0755 "$ROOT/var/lib/transmission-daemon"
+install -d -o "$NAS_UID" -g "$NAS_GID" -m 2750 "$ROOT/var/lib/transmission-daemon/.config/transmission-daemon"
+install -d -o "$NAS_UID" -g "$NAS_GID" -m 2775 "$ROOT/var/lib/transmission-daemon/downloads"
+if [ -f "$ROOT/etc/transmission-daemon/settings.json" ]; then
+  chown "0:$NAS_GID" "$ROOT/etc/transmission-daemon/settings.json"
+  chmod 0660 "$ROOT/etc/transmission-daemon/settings.json"
+fi
+chown "0:$NAS_GID" "$ROOT/etc/transmission-daemon" 2>/dev/null || true
+chmod 2775 "$ROOT/etc/transmission-daemon" 2>/dev/null || true
+
+install -d -o "$MINI_UID" -g "$MINI_GID" -m 0750 "$ROOT/var/cache/minidlna"
+install -d -o "$MINI_UID" -g "$MINI_GID" -m 0755 "$ROOT/var/lib/minidlna"
+
+install -d -m 0755 "$ROOT/etc/systemd/system/transmission-daemon.service.d" \
+  "$ROOT/etc/systemd/system/minidlna.service.d"
+cat > "$ROOT/etc/systemd/system/transmission-daemon.service.d/10-nas.conf" <<'EOF'
+[Service]
+User=nas
+Group=nas
+Environment=HOME=/var/lib/transmission-daemon
+Environment=TRANSMISSION_HOME=/var/lib/transmission-daemon/.config/transmission-daemon
+ConditionPathExists=/srv/nas/downloads
+EOF
+cat > "$ROOT/etc/systemd/system/minidlna.service.d/10-condition.conf" <<'EOF'
+[Service]
+ConditionPathExists=/srv/nas/music
+EOF
+
+if [ -f "$ROOT/etc/minidlna.conf" ]; then
+  awk '
+    $1 !~ /^(media_dir|db_dir|log_dir|inotify)=/ { print }
+  ' "$ROOT/etc/minidlna.conf" > "$ROOT/etc/minidlna.conf.new"
+  cat >> "$ROOT/etc/minidlna.conf.new" <<'EOF'
+media_dir=A,/srv/nas/music
+media_dir=P,/srv/nas/photos
+media_dir=V,/srv/nas/downloads
+db_dir=/var/cache/minidlna
+log_dir=/var/cache/minidlna
+inotify=yes
+EOF
+  mv "$ROOT/etc/minidlna.conf.new" "$ROOT/etc/minidlna.conf"
+  chmod 0644 "$ROOT/etc/minidlna.conf"
+fi

@@ -77,6 +77,7 @@ rm -f "$WORK"/etc/wireguard/*.key 2>/dev/null || true
 rm -f "$WORK"/etc/NetworkManager/system-connections/*.nmconnection 2>/dev/null || true
 
 chown -R 0:0 "$WORK"
+sh "$HERE/../rescue/wd-service-fixes" "$WORK"
 
 NAME=wd-golden-$STAMP.tar.xz
 TARGET=$OUT/$NAME

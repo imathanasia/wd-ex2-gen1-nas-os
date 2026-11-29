@@ -50,6 +50,9 @@ case "$MODE" in
     install -D -m 0755 "$ROOT/rescue/wd-boot-status" "$TARGET/usr/local/sbin/wd-boot-status"
     install -D -m 0755 "$ROOT/rescue/wd-boot-state" "$TARGET/usr/local/sbin/wd-boot-state"
     install -D -m 0755 "$ROOT/rescue/wd-motd" "$TARGET/usr/local/sbin/wd-motd"
+    install -D -m 0755 "$ROOT/rescue/wd-app-dirs" "$TARGET/usr/local/sbin/wd-app-dirs"
+    install -D -m 0644 "$ROOT/rescue/wd-app-dirs.service" \
+      "$TARGET/etc/systemd/system/wd-app-dirs.service"
     install -D -m 0644 "$ROOT/rescue/wd-boot-status.service" \
       "$TARGET/etc/systemd/system/wd-boot-status.service"
     install -D -m 0644 "$ROOT/rescue/wd-ssh-hostkeys.service" \
@@ -59,6 +62,8 @@ case "$MODE" in
       "$TARGET/etc/systemd/system/multi-user.target.wants/wd-boot-status.service"
     ln -sf /etc/systemd/system/wd-ssh-hostkeys.service \
       "$TARGET/etc/systemd/system/multi-user.target.wants/wd-ssh-hostkeys.service"
+    ln -sf /etc/systemd/system/wd-app-dirs.service \
+      "$TARGET/etc/systemd/system/multi-user.target.wants/wd-app-dirs.service"
     ;;
   *) echo "unknown mode: $MODE" >&2; exit 1 ;;
 esac

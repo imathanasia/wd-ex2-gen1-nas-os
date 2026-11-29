@@ -1,0 +1,81 @@
+# Release gate — WD My Cloud EX2 Gen1 v2
+
+Status: **open**. No final `.img` may be built, published, or written to USB
+until every item below is checked and the user has explicitly approved release.
+
+## User requirements (as stated)
+
+- Production-ready, newbie-friendly NAS. No serial in normal ownership.
+- Any flash drive with the correct files must boot; no UUID/PARTUUID binding.
+- Golden release should be a single flashable `.img`, optionally `.7z`, with
+  checksum. Tarball remains the source rootfs for rebuilds/installer.
+- Two 4 GB disks are attached to the hypervisor for final writing, but writing
+  happens only after the checklist is agreed.
+- Web UI must look finished and coherent, not work-in-progress.
+- Recovery page must link directly to the project and latest release; no guessed
+  URLs. Direct asset links may remain as a fallback.
+- Local assets only: no CDN. Client-side rendering/WebGL is acceptable if it is
+  local, guarded, and does not cost server CPU.
+- Help page must show live host/IP, current credentials, and no irrelevant
+  internal backup warnings.
+- Storage manager must be approachable, with clear empty states and real
+  confirmations for destructive actions.
+- Research online in parallel when blocked, including proxies/Wayback.
+- Keep extensive notes; every review finding must become a test before done.
+
+## Functional gates
+
+- [x] Golden rootfs contains portable fstab and deterministic credentials.
+- [x] Boot manager validates candidates and publishes boot state.
+- [x] Password SSH works; first-boot host key service is staged.
+- [x] NFS2ROOT mitigation staged (`vers4.1=n`, `vers4.2=n`).
+- [x] Golden builder forces root ownership of archive contents.
+- [ ] Transmission/minidlna service ownership and config fixes baked into image.
+- [ ] `.img` builder works with real `sfdisk` and produces verified `.img`/`.7z`.
+- [ ] Hardware Pass 2: cold boot from a freshly written stick with no serial.
+- [ ] NAND appliance overlay tested; NAND flash only after explicit approval.
+
+## UI gates
+
+- [x] v3 tokens, local icons, Operations deck, raw WebGL signal field exist.
+- [ ] Deck has a visible in-page entry and is integrated into the main layout.
+- [ ] WebGL loop stops when deck is closed; reduced-motion respected.
+- [ ] Service orbit shows all services and history records non-OK transitions.
+- [ ] Storage page uses `.img` wording, empty states, and safe confirmations.
+- [ ] Live host/IP used instead of hardcoded addresses.
+- [ ] No CDN, no external fonts, no runtime remote assets.
+- [ ] Pico CSS: borrow only `color-scheme`/token patterns; no vendored framework.
+
+## Documentation gates
+
+- [ ] `.img` is primary in README, INSTALL, RECOVERY, USB checklist, STATUS, AUDIT.
+- [ ] Tarball is documented as source rootfs, not the end-user download.
+- [ ] Recovery links use `/releases/latest`; direct links only as fallback.
+- [ ] `docs/UI.md` matches current dashboard (Storage, not Toggles).
+- [ ] `docs/design/2026-11-29-ui-v3.md` matches actual WebGL decision.
+- [ ] Release-gate notes updated after final audit.
+
+## Research conclusions to preserve
+
+- No public EX2 Gen1 PERST/CLKREQ GPIO mapping found. Renesas docs confirm
+  PONRSTB/PERSTB sequencing and firmware naming `renesas_usb_fw.mem`.
+- Same-SoC Buffalo LS421DE needs MPP56/60 PCIe pinmux; EX2 uses those for
+  SATA power/UART, so do not apply blindly.
+- External initramfs overlay via U-Boot `bootm kernel ramdisk` is viable and
+  avoids kernel rebuild; not yet tested on hardware.
+- Pico CSS v2.1.1 is MIT and safe but archived; borrow patterns, not 81 KiB CSS.
+- Awwwards/Codrops ideas worth translating: design tokens, native dialog, sticky
+  tables, empty states, container queries, tabular numerals, reduced motion.
+  Avoid WebGL libraries, scrolljacking, CDN fonts, and JS mouse tilt.
+- USB Image Tool from alexpage.de can write `.img` on Windows; it does not
+  grow partitions.
+
+## Final release procedure (when gate is open)
+
+1. Run all tests and syntax checks.
+2. Build `.img` from verified golden tarball on hypervisor.
+3. Verify `.img` SHA-256 and staged file list.
+4. Write one disk at a time with confirmed device path.
+5. Cold-boot NAS from newly written stick; verify no serial needed.
+6. Verify web UI, SSH password, Storage, Recovery, services, boot state.
+7. Record hashes and results in `docs/VERIFICATION.md`.
