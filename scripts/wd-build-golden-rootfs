@@ -46,9 +46,13 @@ esac
   'LABEL=nas /srv/nas ext4 defaults,nofail,x-systemd.device-timeout=10s 0 2' \
   > "$WORK/etc/fstab"
 sh "$FIX" "$WORK/etc/fstab"
+PROBE=$(sh "$HERE/../rescue/wd-root-probe" --root "$WORK" --kernel "$KERNEL" 2>&1) || {
+  echo "source failed golden marker validation: $PROBE" >&2; exit 1;
+}
 
 mkdir -p "$WORK/etc/wd"
 printf 'golden=%s\nkernel=%s\n' "$STAMP" "$KERNEL" > "$WORK/etc/wd/golden-version"
+sh "$HERE/wd-stage-assets" --mode golden --target "$WORK"
 
 if [ -f "$WORK/etc/shadow" ]; then
   awk -v h="$HASH" 'BEGIN { FS=OFS=":" } $1 == "root" { $2=h } { print }' \

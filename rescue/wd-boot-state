@@ -1,0 +1,35 @@
+#!/bin/sh
+# Small boot-state store used by the appliance and the installed OS.
+set -u
+STATE=${WD_BOOT_STATE_PATH:-/wd-state/boot-state.json}
+ACTION=${1:-stage}
+ARG=${2:-}
+
+read_field() {
+  sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\\1/p" "$STATE" 2>/dev/null | head -n 1
+}
+
+case "$ACTION" in
+  count)
+    N=$(sed -n 's/.*"pending_count":\([0-9][0-9]*\).*/\1/p' "$STATE" 2>/dev/null | head -n 1)
+    case "$N" in ''|*[!0-9]*) N=0 ;; esac
+    printf '%s\n' "$N" ;;
+  stage)
+    S=$(read_field status)
+    [ -n "$S" ] || S=none
+    printf '%s\n' "$S" ;;
+  pending)
+    N=$(sh "$0" count)
+    N=$((N + 1))
+    mkdir -p "${STATE%/*}" 2>/dev/null || exit 0
+    printf '{"status":"pending","pending_count":%s,"selected":"%s","ts":"%s"}\n' \
+      "$N" "$ARG" "$(date -u +%FT%TZ 2>/dev/null)" > "$STATE.tmp" || exit 0
+    mv "$STATE.tmp" "$STATE" || exit 0 ;;
+  ok)
+    mkdir -p "${STATE%/*}" 2>/dev/null || exit 0
+    printf '{"status":"ok","pending_count":0,"selected":"%s","ts":"%s"}\n' \
+      "${ARG:-healthy}" "$(date -u +%FT%TZ 2>/dev/null)" > "$STATE.tmp" || exit 0
+    mv "$STATE.tmp" "$STATE" || exit 0 ;;
+  *)
+    echo "usage: wd-boot-state count|stage|pending <dev>|ok <dev>" >&2; exit 1 ;;
+esac

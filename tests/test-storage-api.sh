@@ -39,6 +39,7 @@ export WD_STORAGE_JOBS="$JOBS"
 PASS=0
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
+[ -x "$API" ] || fail "storage CGI is not executable"
 
 get() {
   OUT=$(REQUEST_METHOD=GET QUERY_STRING= HTTP_AUTHORIZATION="${1:-}" sh "$API" 2>&1) || true
@@ -48,7 +49,8 @@ post() {
 }
 
 get ''
-echo "$OUT" | grep -q '401' || fail "no-auth GET did not return 401: $OUT"
+echo "$OUT" | grep -q 'Status: 401 Unauthorized' || fail "no-auth GET did not send 401: $OUT"
+echo "$OUT" | grep -q 'WWW-Authenticate' || fail "no-auth GET missing WWW-Authenticate: $OUT"
 PASS=$((PASS + 1))
 
 get "$AUTH"

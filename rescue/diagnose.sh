@@ -83,7 +83,8 @@ df -h 2>/dev/null | while read -r l; do ok "df: $l"; done
 
 # Boot decision from the appliance, if present
 BOOT_MODE=${BOOT_MODE:-$( [ -f /run/wd/boot-decision.json ] && echo appliance || echo setup )}
-BOOT_STAGE=${BOOT_STAGE:-ready}
+BOOT_STAGE=$(WD_BOOT_STATE_PATH=${WD_BOOT_STATE_PATH:-/wd-state/boot-state.json} sh /rescue/wd-boot-state stage 2>/dev/null || echo ready)
+[ -n "$BOOT_STAGE" ] || BOOT_STAGE=ready
 BOOT_REASON=$(cat /run/wd/boot-reason 2>/dev/null || echo none)
 BOOT_SELECTED=$(sed -n 's/.*"selected":"\([^"]*\)".*/\1/p' /run/wd/boot-decision.json 2>/dev/null | head -n 1)
 [ -n "$BOOT_SELECTED" ] || BOOT_SELECTED=none

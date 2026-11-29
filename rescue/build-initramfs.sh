@@ -65,6 +65,7 @@ WD EX2 Gen1 RESCUE - ImAthanasia - serial 115200 8N1
 EOF
 install -d "$ROOT/rescue" "$ROOT/www" "$ROOT/etc/dropbear"
 install -m 0755 ./diagnose.sh "$ROOT/rescue/diagnose.sh"
+sh "$(dirname "$0")/../scripts/wd-stage-assets" --mode appliance --target "$ROOT"
 
 echo "[4/5] init"
 install -m 0755 ./init "$ROOT/init"

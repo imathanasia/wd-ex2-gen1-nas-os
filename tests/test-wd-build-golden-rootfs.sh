@@ -14,10 +14,12 @@ fail() {
   exit 1
 }
 
-mkdir -p "$TMP/base/etc" "$TMP/base/lib/modules/$KERNEL" "$TMP/out"
+mkdir -p "$TMP/base/etc" "$TMP/base/sbin" "$TMP/base/lib/modules/$KERNEL" "$TMP/out"
 echo 12 > "$TMP/base/etc/debian_version"
 echo 'UUID=stale / ext4 defaults 0 1' > "$TMP/base/etc/fstab"
 echo 'root:!:19000:0:99999:7:::' > "$TMP/base/etc/shadow"
+printf '#!/bin/sh\nexit 0\n' > "$TMP/base/sbin/init"
+chmod +x "$TMP/base/sbin/init"
 : > "$TMP/base/lib/modules/$KERNEL/modules.dep"
 tar -C "$TMP/base" -cf "$TMP/base.tar" .
 
@@ -58,6 +60,17 @@ EOF
 chmod +x "$TMP/bin/openssl"
 PATH="$TMP/bin:$PATH" "$BUILD" --source "$TMP/base.tar" --out "$TMP/out2" \
   || fail "password appeared in openssl argv"
+PASS=$((PASS + 1))
+
+mkdir -p "$TMP/badbase/etc" "$TMP/badbase/sbin" "$TMP/out3"
+echo 12 > "$TMP/badbase/etc/debian_version"
+printf '#!/bin/sh\n' > "$TMP/badbase/sbin/init"
+chmod +x "$TMP/badbase/sbin/init"
+echo 'UUID=stale / ext4 defaults 0 1' > "$TMP/badbase/etc/fstab"
+tar -C "$TMP/badbase" -cf "$TMP/badbase.tar" .
+if "$BUILD" --source "$TMP/badbase.tar" --out "$TMP/out3" >/dev/null 2>&1; then
+  fail "golden builder accepted a base without modules"
+fi
 PASS=$((PASS + 1))
 
 echo "PASS: $PASS cases"

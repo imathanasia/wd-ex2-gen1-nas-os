@@ -35,6 +35,7 @@ case "$($BB cat /proc/cmdline 2>/dev/null)" in *wdnosetup=1*) SETUP=1;; esac
 
 BOOT_REASON=none
 BOOT_STAGE=probe
+FIRST_REASON=unknown
 $BB mkdir -p /run/wd 2>/dev/null
 
 if [ "$SETUP" = "0" ]; then
@@ -44,6 +45,7 @@ if [ "$SETUP" = "0" ]; then
     $BB sleep 1; $BB mdev -s 2>/dev/null; i=$((i+1))
   done
   echo "boot-manager: block devices: $($BB ls /dev/sd* 2>/dev/null | tr '\n' ' ')"
+  [ -z "$($BB ls /dev/sd* 2>/dev/null)" ] && BOOT_REASON=no-block-devices
   : > /run/wd/candidates
   for dev in /dev/sd?[0-9] /dev/sd?; do
     [ -b "$dev" ] || continue
@@ -58,7 +60,9 @@ if [ "$SETUP" = "0" ]; then
         printf '%s|%s|%s\n' "$priority" "$fstab_state" "$dev" >> /run/wd/candidates
         echo "boot-manager: candidate $dev ($fstab_state)" ;;
       *)
-        echo "boot-manager: rejected $dev: $PROBE" ;;
+        REASON=$(printf '%s' "$PROBE" | sh /rescue/wd-probe-reason 2>/dev/null || echo unknown)
+        [ "$FIRST_REASON" = unknown ] && FIRST_REASON=$REASON
+        echo "boot-manager: rejected $dev: $REASON" ;;
     esac
     $BB umount /newroot 2>/dev/null
   done
@@ -70,20 +74,18 @@ if [ "$SETUP" = "0" ]; then
     klog "installed root found on $dev"
     if $BB mount "$dev" /newroot 2>/dev/null; then
       if [ "$fstab_state" = needs-fix ] && [ -f /newroot/etc/fstab ]; then
-        sh /rescue/wd-fix-fstab /newroot/etc/fstab 2>/dev/null \
-          || sh /scripts/wd-fix-fstab /newroot/etc/fstab 2>/dev/null || true
+        sh /rescue/wd-fix-fstab /newroot/etc/fstab 2>/dev/null || true
       fi
       $BB mkdir -p /newroot/wd-state /newroot/run/wd /run/wd 2>/dev/null
       $BB mount -t ubifs ubi0:data /newroot/wd-state 2>/dev/null || true
-      PENDING=$($BB cat /newroot/wd-state/boot-state.json 2>/dev/null | $BB grep -c '"status":"pending"' 2>/dev/null || echo 0)
-      if [ "${PENDING:-0}" -ge 3 ]; then
+      PENDING=$(WD_BOOT_STATE_PATH=/newroot/wd-state/boot-state.json sh /rescue/wd-boot-state count 2>/dev/null || echo 0)
+      case "$PENDING" in ''|*[!0-9]*) PENDING=0 ;; esac
+      if [ "$PENDING" -ge 3 ]; then
         BOOT_REASON=boot-failed-3x
         BOOT_STAGE=failed
         $BB umount /newroot 2>/dev/null
       else
-        printf '{"status":"pending","selected":"%s","ts":"%s"}\n' \
-          "$dev" "$($BB date -u +%FT%TZ 2>/dev/null)" \
-          > /newroot/wd-state/boot-state.json 2>/dev/null || true
+        WD_BOOT_STATE_PATH=/newroot/wd-state/boot-state.json sh /rescue/wd-boot-state pending "$dev" || true
         printf '{"mode":"appliance","stage":"pending","selected":"%s","reason":"ok"}\n' \
           "$dev" > /run/wd/boot-decision.json
         $BB cp -f /run/wd/boot-decision.json /newroot/run/wd/boot-decision.json 2>/dev/null || true
@@ -102,10 +104,13 @@ if [ "$SETUP" = "0" ]; then
       fi
     fi
   else
-    BOOT_REASON=no-valid-root
+    if [ "$BOOT_REASON" = none ]; then
+      BOOT_REASON=$FIRST_REASON
+      [ "$BOOT_REASON" = unknown ] && BOOT_REASON=no-valid-root
+    fi
     BOOT_STAGE=setup
-    echo "boot-manager: no installed OS found"
-    klog "no installed OS found -> setup mode"
+    echo "boot-manager: no installed OS found: $BOOT_REASON"
+    klog "no installed OS found -> setup mode: $BOOT_REASON"
   fi
 fi
 printf '%s\n' "$BOOT_REASON" > /run/wd/boot-reason 2>/dev/null || true

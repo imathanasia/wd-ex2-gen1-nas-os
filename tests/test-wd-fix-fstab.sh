@@ -45,4 +45,8 @@ run_case E '# / was on UUID=1111-2222 during installation'
 grep -q '^# / was on UUID=1111-2222' "$TMP/E" || fail "E: comment line was removed"
 PASS=$((PASS + 1))
 
+run_case F 'UUID=auto-root / auto defaults 0 1'
+assert_no_root "$TMP/F"
+PASS=$((PASS + 1))
+
 echo "PASS: $PASS cases"
