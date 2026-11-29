@@ -88,14 +88,16 @@ BOOT_STAGE=$(WD_BOOT_STATE_PATH=${WD_BOOT_STATE_PATH:-/wd-state/boot-state.json}
 BOOT_REASON=$(cat /run/wd/boot-reason 2>/dev/null || echo none)
 BOOT_SELECTED=$(sed -n 's/.*"selected":"\([^"]*\)".*/\1/p' /run/wd/boot-decision.json 2>/dev/null | head -n 1)
 [ -n "$BOOT_SELECTED" ] || BOOT_SELECTED=none
+BOOT_CANDIDATES=$(awk -F'|' '{ printf "%s%s", (NR == 1 ? "" : ","), $3 }' /run/wd/candidates.sorted 2>/dev/null)
+[ -n "$BOOT_CANDIDATES" ] || BOOT_CANDIDATES=none
 
 # JSON status (flat, shell-generated; no secrets)
 cat > "$STATUS" <<EOF
-{"schema":"wd-backchannel/1","host":"$(hostname 2>/dev/null || echo wdmycloud)","mode":"$(esc "$MODE")","stage":"ready",
+{"schema":"wd-backchannel/1","host":"$(hostname 2>/dev/null || echo wdmycloud)","mode":"$(esc "$MODE")","stage":"$(esc "$BOOT_STAGE")",
 "kernel":"$(esc "$K")","uptime_s":${UP:-0},
 "network":{"ip":"$(esc "${IP:-}")","gw":"$(esc "${GW:-}")"},
  "storage":{"root":"$(esc "${ROOT:-}")","md0":"$(esc "$RAID")","mtd":${MTD:-0},"usb_devices":${USBN:-0}},
- "boot":{"mode":"$(esc "$BOOT_MODE")","stage":"$(esc "$BOOT_STAGE")","selected":"$(esc "$BOOT_SELECTED")","reason":"$(esc "$BOOT_REASON")"},
+ "boot":{"mode":"$(esc "$BOOT_MODE")","stage":"$(esc "$BOOT_STAGE")","candidates":"$(esc "$BOOT_CANDIDATES")","selected":"$(esc "$BOOT_SELECTED")","reason":"$(esc "$BOOT_REASON")"},
  "ssh":{"auth":"password","root_login":"enabled"},
 
 "tests":{"serial":"ok","backchannel":"ok","nand":"$( [ "$MTD" -gt 0 ] 2>/dev/null && echo ok || echo probe-error )","fan":"$( [ -n "$FAN" ] && echo ok || echo unknown )"},

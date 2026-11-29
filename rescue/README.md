@@ -13,7 +13,7 @@ sha256 `ee2c141b04d927fa5d0e4ba748f4b8f459158cafee119c82dc33619d25694059`). Desi
    RAID read-only, SMART, temps/fan, recent errors);
 4. writes `/run/wd/backchannel/status.json` + `events.log`;
 5. serves read-only backchannel at `:8098` (`/status.json`, `/log`);
-6. starts Dropbear (key-only) if present;
+6. starts Dropbear (password login) if present;
 7. prints the ASCII MOTD and gives a shell.
 
 Diagnostics never mount RAID members, never format, never write NAND. Writes require explicit
@@ -23,7 +23,7 @@ commands.
 
 Static BusyBox + optional static/musl builds of:
 
-- `dropbear` (SSH, key-only)
+- `dropbear` (SSH, password login)
 - `mtd-utils` (`flash_erase`, `nandwrite`, `nanddump`, `mtd_debug`)
 - `e2fsprogs` (`e2fsck`, `dumpe2fs`, `resize2fs`, read-only checks first)
 - `mdadm` (read-only detail; never bare `--scan`)
@@ -78,7 +78,7 @@ U-Boot** (which avoids the U-Boot<->Linux NAND ECC/read-path problems on this bo
 - Boot it from U-Boot: **`run wdnandos`** (saved env:
   `nand read 0xa00000 0x1840000 0xa00000; setenv bootargs console=ttyS0,115200 panic=10; bootm 0xa00000`).
 - Runtime: read-only initramfs root, tmpfs `/etc,/var,/run,/tmp` seeded from
-  `/etc.defaults`; DHCP->static network; **key-only Dropbear on :22** (use
+  `/etc.defaults`; DHCP->static network; **password Dropbear on :22** (use
   `~/.ssh/wd_key`) and read-only HTTP backchannel on **:8098** (`status.json`,
   `events.log`). `reboot` returns to the normal USB Debian.
 - Build: `build-appliance-initramfs.sh` (runs `build-appliance.sh` first).

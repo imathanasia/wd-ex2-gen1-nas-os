@@ -11,12 +11,15 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 
 mkdir -p "$TMP/appliance" "$TMP/golden"
 sh "$STAGE" --mode appliance --target "$TMP/appliance" || fail "appliance staging failed"
-for f in rescue/wd-root-probe rescue/wd-fix-fstab rescue/wd-boot-status rescue/wd-probe-reason rescue/wd-boot-state; do
+for f in rescue/wd-root-probe rescue/wd-fix-fstab rescue/wd-boot-status rescue/wd-probe-reason rescue/wd-boot-state scripts/wd-stage-assets; do
   [ -x "$TMP/appliance/$f" ] || fail "appliance missing $f"
 done
 
+mkdir -p "$TMP/golden/var/www/homer"
+printf '<html><body>dashboard</body></html>\n' > "$TMP/golden/var/www/homer/index.html"
 sh "$STAGE" --mode golden --target "$TMP/golden" || fail "golden staging failed"
-for f in var/www/homer/storage.html var/www/cgi-bin/storage usr/local/sbin/wd-boot-status etc/systemd/system/wd-boot-status.service; do
+grep -q 'storage.html' "$TMP/golden/var/www/homer/index.html" || fail "dashboard has no storage link"
+for f in var/www/homer/storage.html var/www/cgi-bin/storage usr/local/sbin/wd-boot-status usr/local/sbin/wd-boot-state usr/local/sbin/wd-motd etc/systemd/system/wd-boot-status.service; do
   [ -f "$TMP/golden/$f" ] || fail "golden missing $f"
 done
 [ -L "$TMP/golden/etc/systemd/system/multi-user.target.wants/wd-boot-status.service" ] \

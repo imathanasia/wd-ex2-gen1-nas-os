@@ -16,21 +16,18 @@ Setup mode is a small BusyBox appliance rooted in NAND UBIFS. It starts HTTP on
   "kernel": "6.12.117-wdnas",
   "boot": {
     "mode": "appliance|setup|normal",
-    "stage": "pending|ok|failed",
-    "selected": "/dev/sdb1",
-    "reason": "ok|no-valid-root|wrong-modules|missing-init|boot-failed-3x"
+    "stage": "ready|pending|ok|failed",
+    "candidates": "/dev/sdb1,/dev/sdc1 or none",
+    "selected": "/dev/sdb1 or none",
+    "reason": "ok|no-block-devices|no-valid-root|no-debian-version|missing-init|wrong-modules|bad-fstab|boot-failed-3x|unknown"
   },
-  "boot.candidates": "list of validated candidates",
-  "boot.selected": "chosen device",
-  "boot.reason": "why this state was reached",
   "ssh": {"auth": "password", "root_login": "enabled"},
   "storage": {"root": "...", "md0": "...", "mtd": 8, "usb_devices": 4}
 }
 ```
 
-The dotted names `boot.candidates`, `boot.selected` and `boot.reason` are the
-documented path names used by scripts and support staff; the JSON nests them
-under `boot`.
+Support staff may refer to the boot fields as `boot.candidates`,
+`boot.selected` and `boot.reason`; in JSON they are nested under `boot`.
 
 Endpoints: `/status.json`, `/disks.txt`, `/install.state`, `/log`, `/health`.
 

@@ -9,12 +9,13 @@ manager. If it does not, see `docs/RECOVERY.md`; the first flash is seller-side.
 
 ```sh
 scripts/wd-prepare-stick --device /dev/sdX \
-  --tarball wd-golden-<stamp>.tar.xz \
+  --tarball /absolute/path/wd-release-final-20261118T013725Z.tar.xz \
   --confirm ERASE
 ```
 
-The script refuses mounted devices, RAID members, NVMe names and wrong
-arguments. It wipes 2 MiB, creates one MBR ext4 partition labelled `rootfs`,
+Keep the `.sha256` sidecar next to the tarball; it is required. The script
+refuses mounted devices, RAID members, NVMe names and wrong arguments.
+ It wipes 2 MiB, creates one MBR ext4 partition labelled `rootfs`,
 unpacks the golden image, rewrites `/etc/fstab`, sets the documented root
 password and verifies free space. The filesystem UUID is printed only for
 diagnostics; nothing in the boot path depends on it.

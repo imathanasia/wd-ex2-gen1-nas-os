@@ -30,7 +30,7 @@ SRC=$(get src); DRY=$(get dry); EXISTING=$(get existing)
 REPO=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd -P)
 STATE=${WD_INSTALL_STATE:-/run/wd/install.state}
 MNT=${WD_MOUNT_DIR:-/newroot}
-FIX=${WD_FIX_FSTAB:-/scripts/wd-fix-fstab}
+FIX=${WD_FIX_FSTAB:-/rescue/wd-fix-fstab}
 mkdir -p "${STATE%/*}" 2>/dev/null || true
 
 if [ -z "$SRC" ]; then

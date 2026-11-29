@@ -18,6 +18,7 @@ grep -q 'openssl passwd' "$ROOT/scripts/wd-build-golden-rootfs" || fail "builder
 grep -q 'wdnas2026' "$ROOT/scripts/wd-build-golden-rootfs" || fail "builder missing documented password"
 PASS=$((PASS + 1))
 
+grep -q 'dropbear -R -p 22' "$ROOT/rescue/init" || fail "rescue init still key-only"
 grep -q 'wdnas2026' "$ROOT/docs/INSTALL-START-HERE.md" || fail "docs missing wdnas2026"
 grep -q '"auth":"password"' "$ROOT/rescue/diagnose.sh" || fail "status missing ssh.auth=password"
 grep -q '"root_login":"enabled"' "$ROOT/rescue/diagnose.sh" || fail "status missing root_login=enabled"

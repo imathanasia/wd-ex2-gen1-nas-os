@@ -10,6 +10,8 @@ MD=$TMP/mdstat
 MOUNTS=$TMP/mounts
 JOBS=$TMP/storage-jobs.json
 BIN=$TMP/bin
+CALLS=$TMP/calls
+: > "$CALLS"
 mkdir -p "$BIN"
 
 cat > "$PART" <<'EOF'
@@ -36,6 +38,19 @@ export WD_PROC_PARTITIONS="$PART"
 export WD_PROC_MDSTAT="$MD"
 export WD_PROC_MOUNTS="$MOUNTS"
 export WD_STORAGE_JOBS="$JOBS"
+export WD_STORAGE_FSTAB="$TMP/fstab"
+: > "$WD_STORAGE_FSTAB"
+make_stub() {
+  name=$1
+  body=$2
+  cat > "$BIN/$name" <<EOF
+#!/bin/sh
+echo "$name \$*" >> "$CALLS"
+$body
+EOF
+  chmod +x "$BIN/$name"
+}
+make_stub mount 'exit 0'
 PASS=0
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -67,9 +82,12 @@ post 'action=format-data&device=/dev/nvme0n1&confirm=ERASE' "$AUTH"
 echo "$OUT" | grep -q '400' || fail "nvme device accepted: $OUT"
 PASS=$((PASS + 1))
 
+: > "$CALLS"
 post 'action=format-data&device=/dev/sdb&confirm=ERASE' "$AUTH"
 echo "$OUT" | grep -q '"job_id"' || fail "job id missing: $OUT"
 [ -s "$JOBS" ] || fail "job not recorded in backchannel"
+grep -q '^mount ' "$CALLS" || fail "format-data did not mount /srv/nas"
+grep -q 'LABEL=nas /srv/nas' "$WD_STORAGE_FSTAB" || fail "format-data did not update fstab"
 PASS=$((PASS + 1))
 
 echo "PASS: $PASS cases"

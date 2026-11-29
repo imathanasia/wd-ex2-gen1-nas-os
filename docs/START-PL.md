@@ -9,11 +9,11 @@ Najprościej na komputerze z Linuxem:
 
 ```sh
 scripts/wd-prepare-stick --device /dev/sdX \
-  --tarball wd-golden-<stamp>.tar.xz \
+  --tarball /sciezka/wd-release-final-20261118T013725Z.tar.xz \
   --confirm ERASE
 ```
 
-Skrypt sprawdzi zgodność pliku z `.sha256`, usunie dane z pierwszych 2 MiB,
+Plik `.sha256` musi leżeć obok archiwum. Skrypt sprawdzi zgodność, usunie dane z pierwszych 2 MiB,
 utworzy jedną partycję ext4 z etykietą `rootfs`, rozpakuje obraz i ustawi
 hasło `wdnas2026`.
 

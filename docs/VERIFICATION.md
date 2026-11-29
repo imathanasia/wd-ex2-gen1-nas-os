@@ -11,20 +11,26 @@ for t in tests/test-*.sh; do echo "== $t"; sh "$t"; done
 Observed:
 
 ```text
-== tests/test-installer.sh
+== tests/test-boot-state.sh
+PASS: 3 cases
+== tests/test-docs-contract.sh
 PASS: 5 cases
+== tests/test-installer.sh
+PASS: 7 cases
 == tests/test-password-ssh.sh
 PASS: 3 cases
 == tests/test-portable-fingerprint.sh
 PASS: portable fingerprint
+== tests/test-staging.sh
+PASS: staging
 == tests/test-storage-api.sh
 PASS: 5 cases
 == tests/test-wd-build-golden-rootfs.sh
-PASS: 5 cases
+PASS: 6 cases
 == tests/test-wd-fix-fstab.sh
-PASS: 5 cases
+PASS: 7 cases
 == tests/test-wd-prepare-stick.sh
-PASS: 5 cases
+PASS: 8 cases
 == tests/test-wd-root-probe.sh
 PASS: 7 cases
 ```

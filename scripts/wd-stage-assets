@@ -28,11 +28,22 @@ case "$MODE" in
     install -D -m 0755 "$ROOT/rescue/wd-boot-status" "$TARGET/rescue/wd-boot-status"
     install -D -m 0755 "$ROOT/rescue/wd-probe-reason" "$TARGET/rescue/wd-probe-reason"
     install -D -m 0755 "$ROOT/rescue/wd-boot-state" "$TARGET/rescue/wd-boot-state"
+    install -D -m 0755 "$ROOT/scripts/wd-stage-assets" "$TARGET/scripts/wd-stage-assets"
     ;;
   golden)
     install -D -m 0644 "$ROOT/web/storage.html" "$TARGET/var/www/homer/storage.html"
+    DASH="$TARGET/var/www/homer/index.html"
+    if [ -f "$DASH" ] && ! grep -q 'storage.html' "$DASH"; then
+      if grep -q '</body>' "$DASH"; then
+        sed -i 's|</body>|<a href="storage.html">Storage</a></body>|' "$DASH"
+      else
+        printf '<a href="storage.html">Storage</a>\n' >> "$DASH"
+      fi
+    fi
     install -D -m 0755 "$ROOT/web/api/storage" "$TARGET/var/www/cgi-bin/storage"
     install -D -m 0755 "$ROOT/rescue/wd-boot-status" "$TARGET/usr/local/sbin/wd-boot-status"
+    install -D -m 0755 "$ROOT/rescue/wd-boot-state" "$TARGET/usr/local/sbin/wd-boot-state"
+    install -D -m 0755 "$ROOT/rescue/wd-motd" "$TARGET/usr/local/sbin/wd-motd"
     install -D -m 0644 "$ROOT/rescue/wd-boot-status.service" \
       "$TARGET/etc/systemd/system/wd-boot-status.service"
     mkdir -p "$TARGET/etc/systemd/system/multi-user.target.wants"
