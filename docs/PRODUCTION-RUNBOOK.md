@@ -308,7 +308,7 @@ sh -n rescue/setup/cgi-bin/install
 sh -n web/api/storage
 ```
 
-On 2026-11-29 all 28 test scripts passed on `main`, and the syntax checks
+On 2026-11-29 all 29 test scripts passed on `main`, and the syntax checks
 returned no output. Results are recorded in `docs/VERIFICATION.md`. Re-run
 this gate after any edit; a new or changed finding must first become a test.
 

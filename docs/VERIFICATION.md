@@ -131,7 +131,7 @@ production-ready.
 
 Repository root: `/root/projects/wdbvkw0060jch-20/`, branch `main`.
 
-- Full suite: **28/28** tests pass (`for t in tests/test-*.sh; do sh "$t"; done`).
+- Full suite: **29/29** tests pass (`for t in tests/test-*.sh; do sh "$t"; done`).
 - Syntax checks: `appliance-init`, `wd-root-probe`, `wd-boot-status`,
   `diagnose.sh`, `setup/cgi-bin/install`, `web/api/storage` — no output.
 - Live NAS `192.168.1.22`: `/wd-state/boot-state.json` over SSH reports
