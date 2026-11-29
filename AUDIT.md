@@ -41,9 +41,19 @@
 
 ## Verification
 
-All 18 test scripts pass on `main` at this audit point. Syntax checks and live
+All 19 test scripts pass on `main` at this audit point. Syntax checks and live
 endpoint checks passed for `/`, `/help.html`, `/storage.html`, `/recovery.html`,
-`/cgi-bin/storage.cgi` and `/status.json`.
+`/cgi-bin/storage.cgi`, `/v3.css`, `/deck.js`, `/signal-field.js`, `/icons.svg`
+and `/status.json`.
+
+## UI v3 addition
+
+An Operations deck was added as a client-side-only layer: service orbit,
+capacity dial, locally tracked signal history, and a small raw-WebGL signal
+field inside the deck with CSS/reduced-motion fallbacks. It uses no CDN, no
+external fonts, no framework, and no server-side code. The deck is linked from
+the topbar; Storage/Recovery/Help pages now share the same token set and nav.
+Design notes: `docs/design/2026-11-29-ui-v3.md`.
 
 ## Process correction
 
