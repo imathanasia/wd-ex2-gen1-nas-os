@@ -39,11 +39,19 @@
       canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h);
     }
   };
+  let raf = 0;
   const draw = ts => {
     resize(); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform1f(uni, reduce ? 0 : ts / 1000);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (!reduce) requestAnimationFrame(draw);
+    if (!reduce && raf) raf = requestAnimationFrame(draw);
   };
-  requestAnimationFrame(draw);
+  const start = () => {
+    if (reduce || raf) { draw(0); return; }
+    raf = requestAnimationFrame(draw);
+  };
+  const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
+
+  window.addEventListener('wd-deck-open', start);
+  window.addEventListener('wd-deck-close', stop);
 })();

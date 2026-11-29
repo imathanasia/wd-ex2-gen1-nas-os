@@ -32,4 +32,15 @@ for f in v3.css deck.js signal-field.js icons.svg; do
   grep -q "web/$f" "$ROOT/scripts/wd-stage-assets" || fail "$f not staged"
 done
 
+grep -q 'data-deck-open' "$ROOT/web/index.html" || fail "no visible in-page deck entry"
+grep -q 'id="ops-summary"' "$ROOT/web/index.html" || fail "ops summary missing"
+grep -q 'wd-deck-open' "$ROOT/web/deck.js" || fail "deck does not emit open event"
+grep -q "querySelectorAll('\\[data-deck-open\\]')" "$ROOT/web/deck.js" || fail "deck buttons not wired"
+grep -q 'wd-deck-open' "$ROOT/web/signal-field.js" || fail "WebGL does not listen for deck events"
+grep -q 'wd-deck-close' "$ROOT/web/signal-field.js" || fail "WebGL does not stop on close"
+grep -q 'if (!reduce && raf)' "$ROOT/web/signal-field.js" || fail "WebGL loop unguarded"
+grep -q 'stateClass' "$ROOT/web/deck.js" || fail "history does not use state classes"
+grep -q 'inactive' "$ROOT/web/deck.js" || fail "inactive services not classified"
+grep -q 'ops-card' "$ROOT/web/v3.css" || fail "ops card styles missing"
+
 echo "PASS: ui v3"
