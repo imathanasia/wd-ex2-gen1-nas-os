@@ -74,7 +74,7 @@ rm -f "$WORK"/etc/NetworkManager/system-connections/*.nmconnection 2>/dev/null |
 NAME=wd-golden-$STAMP.tar.xz
 TARGET=$OUT/$NAME
 tar -C "$WORK" --numeric-owner -cJf "$TARGET" .
-sha256sum "$TARGET" > "$TARGET.sha256"
+( cd "$OUT" && sha256sum "$NAME" > "$NAME.sha256" )
 {
   echo "golden=$STAMP"
   echo "kernel=$KERNEL"

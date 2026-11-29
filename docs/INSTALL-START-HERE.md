@@ -14,6 +14,11 @@ wget https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/download/v1.0.0/
 wget https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/download/v1.0.0/wd-release-final-20261118T013725Z.tar.xz.sha256
 ```
 
+For the **web installer**, copy both files to a FAT32/ext4 stick and rename
+them to `rootfs.tar.xz` and `rootfs.tar.xz.sha256`. The installer searches for
+those names. For the offline script, keep the release names and use the paths
+shown below.
+
 Then prepare the stick:
 
 ```sh
