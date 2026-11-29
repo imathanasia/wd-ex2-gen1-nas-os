@@ -31,7 +31,13 @@ until every item below is checked and the user has explicitly approved release.
 - [x] NFS2ROOT mitigation staged (`vers4.1=n`, `vers4.2=n`).
 - [x] Golden builder forces root ownership of archive contents.
 - [x] Transmission/minidlna/navidrome service ownership and config fixes baked into image.
-- [ ] `.img` builder works with real `sfdisk` and produces verified `.img`/`.7z`.
+- [x] Fresh golden rebuilt from current HEAD on pve and staged-file verified
+      (`wd-golden-20261129T153115Z.tar.xz`, 2026-11-29).
+- [x] `md0` mount timeout raised from 10s to 60s after cold boot exposed a
+      race; live `/srv/nas` mounted and all critical units active. Final
+      golden must be rebuilt with this fix.
+- [x] `.img` builder works with real `sfdisk`/`losetup` and produces a
+      verified `.img` + `.7z` (`wd-ex2-release.img`, 2026-11-29).
 - [ ] Hardware Pass 2: cold boot from a freshly written stick with no serial.
 - [ ] NAND appliance overlay tested; NAND flash only after explicit approval.
 
@@ -42,6 +48,12 @@ until every item below is checked and the user has explicitly approved release.
 - [x] WebGL loop stops when deck is closed; reduced-motion respected.
 - [x] Service orbit shows all services and history records non-OK transitions.
 - [x] Storage page uses `.img` wording, empty states, and safe confirmations.
+- [x] Storage page renders with the shared dark tokens on the live box
+      (theme regression test added; live hashes and screenshot verified).
+- [x] Shared left-aligned brand + pill nav on every subpage; regression test
+      and screenshots verified.
+- [x] Complete default-credentials table in `/help.html`, README and SECURITY
+      doc, including services with no shipped password; regression test added.
 - [x] Live host/IP used instead of hardcoded addresses.
 - [x] No CDN, no external fonts, no runtime remote assets.
 - [x] Pico CSS: borrow only `color-scheme`/token patterns; no vendored framework.

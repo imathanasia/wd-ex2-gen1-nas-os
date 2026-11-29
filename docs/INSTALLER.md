@@ -30,7 +30,7 @@ polling panel is the progress view.
 ## Validation
 
 After unpacking, the installer calls `wd-fix-fstab`. It removes any identity
-based root line and adds `nofail,x-systemd.device-timeout=10s` to data mounts.
+based root line and adds `nofail,x-systemd.device-timeout=60s` to data mounts.
 It then reports the selected partition and the source digest.
 
 The boot manager independently validates the result on the next boot and

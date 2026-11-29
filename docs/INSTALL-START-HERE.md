@@ -100,6 +100,13 @@ rejected or selected.
 | FileBrowser | `:8080` | `admin` | `WdNas2026Admin` |
 | AdGuard Home | `:3000` | `admin` | `WdNasGuard2026` |
 | Storage manager | `/storage.html` | `admin` | `WdNasControl2026` |
+| Transmission | `:9091` (on demand) | `nas` | `1234` |
+| Copyparty | `:3923` (on demand) | `nas` | `1234` |
+
+Navidrome, Glances, Syncthing, CUPS, minidlna and NFS have no shipped web
+password; set or restrict their logins before exposing the NAS. The full,
+always-current table is on the device at `/help.html`, and the same list is in
+`README.md` and `docs/SECURITY.md` in the repository.
 
 Change these before exposing the NAS to the internet. The login MOTD repeats
 this warning.

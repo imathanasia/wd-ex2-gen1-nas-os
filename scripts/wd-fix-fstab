@@ -41,11 +41,14 @@ awk '
       next
     }
     opts=$4
+    gsub(/x-systemd.device-timeout=[^,]*/, "", opts)
+    gsub(/,,+/, ",", opts)
+    sub(/^,/, "", opts)
+    sub(/,$/, "", opts)
     add=""
     if (opts !~ /(^|,)nofail(,|$)/) add=add (add == "" ? "" : ",") "nofail"
-    if (opts !~ /(^|,)x-systemd.device-timeout=[^,]+(,|$)/) \
-      add=add (add == "" ? "" : ",") "x-systemd.device-timeout=10s"
-    if (add != "") $4=opts (opts == "" ? "" : ",") add
+    add=add (add == "" ? "" : ",") "x-systemd.device-timeout=60s"
+    if (opts == "") $4=add; else $4=opts "," add
     print
   }
 ' "$f" > "$tmp"

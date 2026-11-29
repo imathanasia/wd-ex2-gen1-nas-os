@@ -43,7 +43,7 @@
 
 ## Verification
 
-All 23 test scripts pass on `main` at this audit point. Syntax checks and live
+All 28 test scripts pass on `main` at this audit point. Syntax checks and live
 endpoint checks passed for `/`, `/help.html`, `/storage.html`, `/recovery.html`,
 `/cgi-bin/storage.cgi`, `/v3.css`, `/deck.js`, `/signal-field.js`, `/icons.svg`
 and `/status.json`.
@@ -63,3 +63,75 @@ The earlier half-checked state came from running catalog review, code review and
 live UI review as separate threads without folding each finding into the same
 test gate. From now on, any review finding must be represented by a test before
 it is considered done.
+
+## Storage page theme fix (2026-11-29, resumed session)
+
+- User reported `/storage.html` still not fixed. Live and repo hashes were
+  identical, so the defect was in CSS, not deployment: `web/v3.css` had dark
+  tokens in `:root` but no body background or colour for subpages.
+- Added scoped `body.v3-subpage` base, explicit `color-scheme` tokens and a
+  theme toggle persisted through `localStorage.wd-theme`. The dashboard body
+  is deliberately not scoped.
+- Added `tests/test-subpage-theme.sh` before marking the fix done. Suite is
+  now 25/25 passing; stale "23 test scripts" wording was corrected in
+  `AUDIT.md`, `docs/PRODUCTION-RUNBOOK.md` and the audit/doc-sync tests.
+- Synced the two changed files to the NAS with a timestamped backup and
+  verified live hashes and a headless screenshot.
+- The live box still runs golden `20261129T025327Z` without the HEAD service
+  fixes; Hardware Pass 2 remains open. No `.img` built, no device written.
+
+## Navigation and credentials audit (2026-11-29)
+
+- User reported inconsistent nav placement. Replaced the custom right-aligned
+  help topbar and per-page ad-hoc nav markup with one shared `.wdnav` in
+  `web/v3.css`, used on storage, recovery and help: brand left, the same four
+  pills next to it, one active marker, optional theme control on the right.
+  Regression test: `tests/test-nav-structure.sh`.
+- User reported missing Transmission login in help and asked what other
+  defaults are missing. Live config audit found Copyparty `nas`/`1234` was
+  undocumented as well. One complete credentials table now appears in
+  `web/help.html`, `README.md` and `docs/SECURITY.md`, including services
+  that ship without a web login. Regression test:
+  `tests/test-credentials-doc.sh`.
+- Changes synced to the NAS with backups in `/var/www/homer/.bak-20261129-nav/`;
+  live hashes match repo, and headless screenshots confirm the layout.
+- Suite now 28/28 passing. Tests and docs were re-audited after each change.
+
+## fstab data-mount timeout (2026-11-29 cold boot)
+
+- Cold boot exposed `Core service down 5/6` and boot signal `2 degraded`:
+  `/srv/nas` never mounted because `md0` assembles at ~20 s while fstab gave
+  up at 10 s, leaving `nfs-server` dead. Raised the timeout to 60 s in all
+  builders, installer, storage API, tests and docs; added
+  `tests/test-fstab-timeout.sh`.
+- Live repair verified: `/dev/md0` mounted on `/srv/nas`, NFS active, zero
+  inactive critical units. Storage CGI synced with a backup.
+- No packages were updated anywhere; AdGuard Home remains `v0.107.80`.
+
+## Request coverage re-audit (2026-11-29)
+
+| Request | Status |
+|---|---|
+| Finish the stalled `PRODUCTION-RUNBOOK.md` task | Done; complete and ready to track. |
+| No image build or device write before acceptance | Held until explicit go; then only approved targets. |
+| Keep notes constantly and report what remains | Done in `NOTES.md`, `STATUS.md`, this audit. |
+| Sync web changes to the NAS for live checking | Done repeatedly with backups, hashes, screenshots. |
+| Fix `/storage.html` | Done: dark subpage base, theme persisted, regression test. |
+| Unify navigation across pages | Done: shared left-aligned brand + pills on all subpages. |
+| Complete default-credentials list | Done: help, README and SECURITY table, regression test. |
+| Re-audit when nearly ready | Done after every change; 28/28 tests, endpoints and hashes. |
+| Research online if stuck | Not needed; diagnosis came from local evidence. |
+| Check for package updates | Done: `apt list --upgradable` = 0; AdGuard unchanged. |
+| Reboot / cold boot the NAS | Warm reboot by us; cold boot by owner. |
+| Serial diagnostics | Used read-only via pve `/dev/ttyUSB0`. |
+| Write 128 GB + two 4 GB sticks with the same image | 128 GB written, resized, verified. 4 GB written by owner from LAN-served image; awaiting confirmation. |
+| Serve image over LAN | Done on `192.168.1.4:8123`; server stopped after download. |
+| Push to GitHub | Auth verified, local ahead 33; commit/push awaiting explicit go. |
+| Owner screenshots for GitHub | Pending; live pages ready. |
+| NAND overlay RAM test | Not performed; not required because no NAND flash is planned. |
+| Final power-down | Pending physical action by owner. |
+
+Critical current finding: the NAS was booted from an old 3.8 GB stick (golden
+`20261129T025327Z`) rather than the new Transcend 128 GB stick, which explains
+failed SSH/NFS/Transmission/minidlna. The correct stick must be inserted and
+cold booted before final signoff.

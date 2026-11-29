@@ -12,7 +12,7 @@ preparing a drive by hand from the source tarball instead.
 - [ ] `/sbin/init` or `/usr/sbin/init` is executable.
 - [ ] `/lib/modules/6.12.117-wdnas` exists.
 - [ ] `/etc/fstab` has no identity-based `/` line (UUID, partition UUID or label).
-- [ ] Data mounts use `nofail,x-systemd.device-timeout=10s`.
+- [ ] Data mounts use `nofail,x-systemd.device-timeout=60s`.
 - [ ] At least 128 MiB free after extraction.
 
 ## Boot check
