@@ -27,6 +27,9 @@ grep -q 'wd-probe-reason' "$ROOT/rescue/appliance-init" || fail "appliance does 
 grep -q 'wd-boot-state pending' "$ROOT/rescue/appliance-init" || fail "appliance does not record pending"
 grep -q 'wd-boot-state' "$ROOT/rescue/wd-boot-status" || fail "boot status does not write ok"
 grep -q 'wd-boot-state stage' "$ROOT/rescue/diagnose.sh" || fail "diagnose does not read boot stage"
+grep -q 'candidates' "$ROOT/rescue/diagnose.sh" || fail "diagnose does not publish candidates"
+grep -q '/log' "$ROOT/rescue/appliance-init" || fail "appliance does not expose /log"
+grep -q '/health' "$ROOT/rescue/appliance-init" || fail "appliance does not expose /health"
 PASS=$((PASS + 1))
 
 echo "PASS: $PASS cases"

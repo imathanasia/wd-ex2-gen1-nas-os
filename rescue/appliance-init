@@ -1,7 +1,7 @@
 #!/bin/busybox sh
 # NAND appliance / boot manager (v5).
 #  - If an installed root filesystem is found (ext4 partition with /sbin/init), hand off
-#    to it with switch_root (same 6.12 kernel as the installed OS).
+#    to it with pivot_root (same 6.12 kernel as the installed OS).
 #  - Otherwise enter SETUP mode: network + web setup page (:80) + backchannel (:8098).
 #  - PID 1 must never exit.
 BB=/bin/busybox
@@ -156,10 +156,12 @@ $BB httpd -p 80 -h /www 2>/dev/null && echo "setup UI: http://${IP:-<ip>}/"
 $BB httpd -p 8098 -h /www 2>/dev/null && echo "status:   http://${IP:-<ip>}:8098/disks.txt"
 $BB ln -sf /run/wd/backchannel/status.json /www/status.json 2>/dev/null
 $BB ln -sf /run/wd/install.state /www/install.state 2>/dev/null
+$BB ln -sf /run/wd/backchannel/events.log /www/log 2>/dev/null
+echo ok > /www/health 2>/dev/null
 [ -e /run/wd/backchannel/status.json ] || \
   echo '{"schema":"wd-backchannel/1","mode":"setup","stage":"waiting"}' > /run/wd/backchannel/status.json
 
-# Key-only Dropbear for remote help
+# Dropbear password login for remote help
 $BB chown -R 0:0 /root 2>/dev/null; $BB chmod 700 /root /root/.ssh 2>/dev/null
 if [ -x /usr/sbin/dropbear ]; then
   $BB mkdir -p /etc/dropbear 2>/dev/null

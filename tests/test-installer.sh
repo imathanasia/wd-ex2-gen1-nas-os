@@ -55,6 +55,8 @@ run() {
   OUT=$(HTTP_AUTHORIZATION="$auth" QUERY_STRING="$query" sh "$INSTALL" 2>&1) || true
 }
 
+grep -q 'WD_FIX_FSTAB:-/rescue/wd-fix-fstab' "$INSTALL" || fail "installer default fstab helper path is wrong"
+
 run 'confirm=ERASE&dry=1' ''
 echo "$OUT" | grep -q 'Status: 401 Unauthorized' || fail "no-auth did not send 401 status: $OUT"
 echo "$OUT" | grep -q 'WWW-Authenticate' || fail "no-auth did not send WWW-Authenticate: $OUT"

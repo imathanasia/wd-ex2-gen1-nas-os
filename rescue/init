@@ -40,12 +40,12 @@ if command -v httpd >/dev/null 2>&1; then
   httpd -p 8098 -h /www 2>/dev/null && echo "backchannel: http://192.168.1.22:8098/status.json"
 fi
 
-# SSH (host keys generated at build; key-only root login)
+# SSH (host keys generated at build; documented root password login)
 chown -R 0:0 /root 2>/dev/null; chmod 700 /root /root/.ssh 2>/dev/null
 if [ -x /usr/sbin/dropbear ]; then
   mkdir -p /root/.ssh /etc/dropbear 2>/dev/null
   chmod 700 /root/.ssh 2>/dev/null
-  dropbear -R -s -p 22 2>/dev/null && echo "ssh: root@192.168.1.22 (key only)"
+  dropbear -R -p 22 2>/dev/null && echo "ssh: root@192.168.1.22 (password wdnas2026)"
 fi
 
 # Rescue timeout (kayrus/rescue-initramfs pattern): if nobody connects over SSH within

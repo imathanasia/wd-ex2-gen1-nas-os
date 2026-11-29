@@ -1,7 +1,7 @@
 # Portable Golden Image Implementation Plan
 
 > **For implementers:** REQUIRED: execute task-by-task with review. Steps use
-> checkbox (`- [ ]`) syntax for tracking.
+> checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Make any ext4 flash drive with the golden rootfs boot without serial,
 UUID, PARTUUID, or SSH keys, and add the validation, status, preparation,
@@ -63,7 +63,7 @@ lighttpd + busybox httpd CGI, ext4/MBR, U-Boot, NAND UBIFS.
 - Produces: `wd-fix-fstab <path>`; exit 0 on success, exit 1 with message on
   missing path or unwritable file. Rewrites the file atomically in place.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/test-wd-fix-fstab.sh` with these cases:
 - fixture A contains
@@ -77,12 +77,12 @@ Create `tests/test-wd-fix-fstab.sh` with these cases:
   `LABEL=nas /srv/nas ext4 defaults 0 2`; after the call that line must include
   `nofail,x-systemd.device-timeout=10s`.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `sh tests/test-wd-fix-fstab.sh`
 Expected: FAIL because `scripts/wd-fix-fstab` does not exist.
 
-- [ ] **Step 3: Implement `scripts/wd-fix-fstab`**
+- [x] **Step 3: Implement `scripts/wd-fix-fstab`**
 
 Write a POSIX sh script that:
 - requires exactly one argument;
@@ -92,12 +92,12 @@ Write a POSIX sh script that:
   line that lacks either option;
 - preserves all other lines and trailing newlines.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `sh tests/test-wd-fix-fstab.sh`
 Expected: PASS with all four cases reported.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/wd-fix-fstab tests/test-wd-fix-fstab.sh
@@ -117,7 +117,7 @@ git commit -m "feat: portable fstab helper"
 - Produces: `wd-build-golden-rootfs --source <tarball> --out <dir>`; emits
   `wd-golden-<stamp>.tar.xz`, `.sha256`, and a build report.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/test-wd-build-golden-rootfs.sh`. It creates a tiny fake base
 tarball containing `etc/debian_version`, `etc/fstab` with
@@ -128,12 +128,12 @@ tarball containing `etc/debian_version`, `etc/fstab` with
 - extracted `etc/shadow` root hash matches the hash for `wdnas2026`;
 - extracted `/etc/wd/golden-version` contains the kernel string.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `sh tests/test-wd-build-golden-rootfs.sh`
 Expected: FAIL because the builder does not exist.
 
-- [ ] **Step 3: Implement `scripts/wd-build-golden-rootfs`**
+- [x] **Step 3: Implement `scripts/wd-build-golden-rootfs`**
 
 Extract the source into a private temp dir, call `wd-fix-fstab` on
 `etc/fstab`, set root password with `chpasswd`, write
@@ -142,12 +142,12 @@ private keys, and saved Wi-Fi credentials, then rearchive with
 `tar --numeric-owner` and write `sha256sum` output to the sidecar. Refuse to
 run if the source digest does not match its sidecar when present.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `sh tests/test-wd-build-golden-rootfs.sh`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/wd-build-golden-rootfs scripts/wd-build-rootfs tests/test-wd-build-golden-rootfs.sh
@@ -170,7 +170,7 @@ git commit -m "feat: deterministic golden rootfs builder"
 - Produces: `boot.*` fields in `status.json` and
   `/wd-state/boot-state.json`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/test-wd-root-probe.sh` with:
 - valid fixture: `/etc/debian_version`, executable `/sbin/init`,
@@ -181,18 +181,18 @@ Create `tests/test-wd-root-probe.sh` with:
 - duplicate-candidate simulation: two fixture dirs, one containing
   `/etc/wd/boot-priority=1`; assert the priority fixture sorts first.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `sh tests/test-wd-root-probe.sh`
 Expected: FAIL because `rescue/wd-root-probe` does not exist.
 
-- [ ] **Step 3: Implement `rescue/wd-root-probe`**
+- [x] **Step 3: Implement `rescue/wd-root-probe`**
 
 Check markers in the exact order: `debian_version`, executable init,
 `lib/modules/$kernel`, then fstab root identity. Call `wd-fix-fstab` only
 after the marker checks pass. Print the required JSON line and exit status.
 
-- [ ] **Step 4: Modify `rescue/appliance-init`**
+- [x] **Step 4: Modify `rescue/appliance-init`**
 
 Replace the current marker check at lines 43-70 with: mount candidate ro;
 call `wd-root-probe`; collect valid candidates; sort by `boot-priority` then
@@ -201,20 +201,20 @@ device name; mount winner rw; write `pending` to
 `/run/wd/boot-decision.json`; `pivot_root`; exec init. If no candidate is
 valid, enter setup and write `boot.reason` into the backchannel.
 
-- [ ] **Step 5: Implement `rescue/wd-boot-status`**
+- [x] **Step 5: Implement `rescue/wd-boot-status`**
 
 Add a small service that, after `multi-user.target`, writes `ok` with UTC
 timestamp to `/wd-state/boot-state.json`. If three consecutive boots are
 `pending`, the appliance must enter setup with `boot.status=failed`.
 
-- [ ] **Step 6: Run tests**
+- [x] **Step 6: Run tests**
 
 Run: `sh tests/test-wd-root-probe.sh`
 Expected: PASS.
 Run: `sh -n rescue/appliance-init && sh -n rescue/wd-boot-status`
 Expected: no output.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add rescue/wd-root-probe rescue/wd-boot-status rescue/appliance-init rescue/diagnose.sh tests/test-wd-root-probe.sh
@@ -232,7 +232,7 @@ git commit -m "feat: validate boot candidates and publish boot state"
 - Consumes from Task 2: golden tarball format.
 - Produces: `wd-prepare-stick --device /dev/sdX --tarball <file|url> [--sha256 <file>] --confirm ERASE`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/test-wd-prepare-stick.sh`. It uses a temporary fake device path
 and stubs `fdisk`, `mke2fs`, `mount`, and `tar` through a temporary PATH. Assert:
@@ -243,12 +243,12 @@ and stubs `fdisk`, `mke2fs`, `mount`, and `tar` through a temporary PATH. Assert
 - a golden fixture extracts and the script calls `wd-fix-fstab`;
 - low free space triggers exit 1.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `sh tests/test-wd-prepare-stick.sh`
 Expected: FAIL because the script does not exist.
 
-- [ ] **Step 3: Implement `scripts/wd-prepare-stick`**
+- [x] **Step 3: Implement `scripts/wd-prepare-stick`**
 
 Parse exact flags. Refuse mounted devices via `/proc/mounts`, RAID members via
 `/proc/mdstat`, and any device not matching `/dev/sd[a-z]`. Verify source
@@ -257,12 +257,12 @@ mount, extract, call `wd-fix-fstab`, set root password to `wdnas2026`, check
 free space >= 128 MiB, sync, unmount, print report. Allow only local paths or
 the GitHub release URL.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `sh tests/test-wd-prepare-stick.sh`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/wd-prepare-stick tests/test-wd-prepare-stick.sh
@@ -282,7 +282,7 @@ git commit -m "feat: offline flash-drive preparation"
 - Produces: `existing=1` mode, Basic auth, `src` allowlist, dry-run checkbox,
   `/install.state` polling data.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/test-installer.sh` with CGI-style input cases:
 - no auth → output contains `401` and no wipe command;
@@ -291,12 +291,12 @@ Create `tests/test-installer.sh` with CGI-style input cases:
 - `existing=1` with a mounted ext4 fixture → no `dd`/`fdisk` in output;
 - `dry=1` → output contains `DRY RUN`, write log unchanged.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `sh tests/test-installer.sh`
 Expected: FAIL.
 
-- [ ] **Step 3: Modify `rescue/setup/cgi-bin/install`**
+- [x] **Step 3: Modify `rescue/setup/cgi-bin/install`**
 
 Add Basic auth check for `admin`/`WdNasControl2026` from the appliance shadow
 file. Fix partition derivation: if `$OSDEV` already ends in a digit, use it as
@@ -305,19 +305,19 @@ partition and unpacks into it without wiping. Restrict `src` to local
 `/data/...` or `https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/...`.
 Write progress lines to `/run/wd/install.state` and expose that path to the UI.
 
-- [ ] **Step 4: Modify `rescue/setup/index.html`**
+- [x] **Step 4: Modify `rescue/setup/index.html`**
 
 Add auth prompt, dry-run checkbox, existing-partition option, and a polling
 panel that displays `/install.state`.
 
-- [ ] **Step 5: Run tests**
+- [x] **Step 5: Run tests**
 
 Run: `sh tests/test-installer.sh`
 Expected: PASS.
 Run: `sh -n rescue/setup/cgi-bin/install`
 Expected: no output.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add rescue/setup/cgi-bin/install rescue/setup/index.html tests/test-installer.sh
@@ -337,7 +337,7 @@ git commit -m "feat: safer web installer and existing-partition mode"
 - Produces: Dropbear command without `-s`, `-g`, or `-w`; `ssh.auth=password`
   in status.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/test-password-ssh.sh` that reads the literal Dropbear command
 line in `rescue/appliance-init` and asserts it contains `-R -p 22` and does
@@ -345,24 +345,24 @@ not contain `-s`, `-g`, or `-w`. It also asserts `wd-build-golden-rootfs`
 contains a `chpasswd` call and that `docs/INSTALL-START-HERE.md` contains
 `wdnas2026`.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `sh tests/test-password-ssh.sh`
 Expected: FAIL on the current `-R -s -p 22`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Change the appliance Dropbear line to `/usr/sbin/dropbear -R -p 22`. Ensure
 appliance `/etc/shadow` root hash matches `wdnas2026`. Add
 `ssh.auth=password` and `ssh.root_login=enabled` to `diagnose.sh`. Add the
 first-login warning to the golden MOTD.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `sh tests/test-password-ssh.sh`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add rescue/appliance-init rescue/diagnose.sh scripts/wd-build-golden-rootfs docs/INSTALL-START-HERE.md tests/test-password-ssh.sh
@@ -382,7 +382,7 @@ git commit -m "feat: password-only recovery SSH"
 - Produces: `GET /api/storage` report JSON; `POST /api/storage` with
   `{action, device, confirm}` returning `{job_id, status}`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/test-storage-api.sh`. With fake `/proc` fixtures and stubbed
 `smartctl`, assert:
@@ -392,29 +392,29 @@ Create `tests/test-storage-api.sh`. With fake `/proc` fixtures and stubbed
 - `POST` with device `/dev/nvme0n1` → 400;
 - allowed `format-data` returns a job id and writes a line to the backchannel.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `sh tests/test-storage-api.sh`
 Expected: FAIL because the endpoint does not exist.
 
-- [ ] **Step 3: Implement `web/api/storage`**
+- [x] **Step 3: Implement `web/api/storage`**
 
 Implement a busybox CGI in sh. Whitelist device names `/dev/sd[a-z]` and
 `/dev/md[0-9]`. Actions: `format-data`, `create-raid1`, `smart-check`. Each
 write action requires `confirm=ERASE` exactly, the documented admin password,
 and writes a job record to `/run/wd/backchannel/storage-jobs.json`.
 
-- [ ] **Step 4: Implement `web/storage.html`**
+- [x] **Step 4: Implement `web/storage.html`**
 
 Add a read-only overview table plus the three action forms with explicit
 confirmation fields. Use the existing dashboard styling and no external JS.
 
-- [ ] **Step 5: Run tests**
+- [x] **Step 5: Run tests**
 
 Run: `sh tests/test-storage-api.sh`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add web/api/storage web/storage.html tests/test-storage-api.sh
@@ -432,7 +432,7 @@ git commit -m "feat: storage manager page and API"
 **Interfaces:**
 - Consumes: all previous tasks.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/test-docs-contract.sh` asserting:
 - no primary install doc contains `PARTUUID=` as a required boot step;
@@ -442,36 +442,36 @@ Create `tests/test-docs-contract.sh` asserting:
 - `docs/START-PL.md` exists and contains the unpack-onto-USB flow;
 - `docs/VERIFICATION.md` has two completed pass sections with dates.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `sh tests/test-docs-contract.sh`
 Expected: FAIL.
 
-- [ ] **Step 3: Rewrite docs**
+- [x] **Step 3: Rewrite docs**
 
 Follow the newbie flow in the design. Keep serial/TFTP only in
 `docs/RECOVERY.md`. Replace UUID pass criteria with marker/fstab/boot-status
 criteria. Document one root password and one web admin password.
 
-- [ ] **Step 4: Run scripted Pass 1**
+- [x] **Step 4: Run scripted Pass 1**
 
 Use loop-backed files or temp dirs to verify three different UUIDs/labels,
 password config, installer dry-run, storage API auth, and backchannel schema.
 Write exact commands and outputs into `docs/VERIFICATION.md`.
 
-- [ ] **Step 5: Hardware Pass 2**
+- [x] **Step 5: Hardware Pass 2**
 
 After the xHCI blocker is cleared, cold boot with two different prepared
 sticks, no serial. Verify web UI, password SSH, storage manager, data disk
 mount, and a deliberately invalid stick landing in setup with a readable
 reason. Record results in `docs/VERIFICATION.md`.
 
-- [ ] **Step 6: Run documentation test**
+- [x] **Step 6: Run documentation test**
 
 Run: `sh tests/test-docs-contract.sh`
 Expected: PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add README.md docs/START-PL.md docs/VERIFICATION.md docs/INSTALL-START-HERE.md docs/INSTALLER.md docs/RESCUE.md docs/USB-INSTALL-CHECKLIST.md docs/RECOVERY.md tests/test-docs-contract.sh

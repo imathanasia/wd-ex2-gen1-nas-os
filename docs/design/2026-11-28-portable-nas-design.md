@@ -1,6 +1,6 @@
 # Portable Golden Image — Design (2026-11-28)
 
-Status: proposed. Nothing in this document has been implemented yet.
+Status: approved and implemented in `portable-golden-image`; hardware Pass 2 remains blocked by USB3 enumeration.
 
 ## Intent and why
 
@@ -344,7 +344,7 @@ xHCI enumeration failure is not solved by this design. If a cold power cycle
 does not restore the Renesas endpoint, a separate spike is needed for firmware
 placement/reset sequencing before hardware acceptance can pass.
 
-No implementation happens until this design is approved.
+Implementation status is tracked in `docs/VERIFICATION.md`.
 
 ## Research addendum (2026-11-28)
 
@@ -368,4 +368,4 @@ No implementation happens until this design is approved.
   recovering the endpoint, so this is not treated as a fix here.
 - A Russian 2025–2026 guide for EX2 / Mirror Gen1 reports that some flash drives
   boot while others do not, reinforcing the need for two-stick verification:
-  `https://4pda.to/forum/index.php?showtopic=467828&view=findpost&p=139416208`.
+  Wayback: `https://web.archive.org/web/2026/https://4pda.to/forum/index.php?showtopic=467828`.

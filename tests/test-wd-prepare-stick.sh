@@ -123,7 +123,7 @@ PASS=$((PASS + 1))
 
 : > "$CALLS"
 export WD_DF_AVAIL=200000
-run --device /dev/sdb --tarball 'https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/download/v1.0.0/wd-golden.tar.xz' --confirm ERASE \
+run --device /dev/sdb --tarball 'https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/download/v1.0.0/wd-release-final-20261118T013725Z.tar.xz' --confirm ERASE \
   || fail "URL source failed"
 grep -q '^wget ' "$CALLS" || fail "URL source was not downloaded"
 PASS=$((PASS + 1))
