@@ -68,7 +68,7 @@ fi
 chown -R 0:0 "$WORK"
 
 truncate -s "$SIZE" "$OUT"
-printf 'o\nn\np\n1\n\n\nw\n' | sfdisk "$OUT" >/dev/null
+printf 'label: dos\nunit: sectors\n\n2048,,83,*\n' | sfdisk "$OUT" >/dev/null
 
 LOOP=$(losetup --find --show --partscan "$OUT")
 mkfs.ext4 -F -L rootfs -d "$WORK" "${LOOP}p1" >/dev/null

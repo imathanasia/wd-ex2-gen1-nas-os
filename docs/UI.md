@@ -8,10 +8,17 @@ the core service count, CPU temperature, fan speed, memory, load, storage use,
 RAID state and disk temperatures. Every value in the rail comes from the live
 status files.
 
-The main area has six action tiles: Files, Photos, Music, AdGuard, Toggles and
-Help. A tile dims when its service is stopped. The service list below the tiles
-has switches for non-critical units. Critical units show a "managed" badge and
-cannot be stopped from the web page.
+The main area opens with an Operations card that summarizes active services,
+capacity and signal state, and opens the Operations deck. The action tiles are
+Files, Photos, Music, AdGuard, Storage and Help. A tile dims when its service is
+stopped. The NAS tools card links to Storage manager, Recovery and Help. The
+service list below has switches for non-critical units; critical units show a
+"managed" badge and cannot be stopped from the web page.
+
+The Operations deck is a client-side panel with a service orbit, capacity dial,
+a locally stored signal timeline and quick links. Its small WebGL signal field
+is served locally, starts only while the deck is open, and respects
+`prefers-reduced-motion`.
 
 The library strip points to local folders and their apps. It also dims when the
 related service is stopped.
