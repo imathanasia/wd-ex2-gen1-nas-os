@@ -26,8 +26,9 @@ Recovery image / installer:
 Next physical test (2-3 minutes when ready):
 1. Insert ONE prepared stick into the NAS USB port.
 2. Power-cycle the NAS (not just reboot, if USB3 is stuck).
-3. Open http://192.168.1.22/ and http://192.168.1.22:8098/status.json.
-4. Check boot.reason / boot.selected. Expected boot.reason=ok.
+3. Open http://192.168.1.22/ and read /wd-state/boot-state.json over SSH.
+4. Check `status` and `selected`. Expected `status=ok`. Port 8098 is only for
+   rescue/setup mode, not the normal USB root.
 5. SSH: root / wdnas2026, no key needed.
 6. Open /storage.html and /recovery.html in the web UI.
 

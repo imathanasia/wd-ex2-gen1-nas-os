@@ -1,6 +1,6 @@
 # Project notes
 
-Build: EX2-Gen1-v1.
+Build: EX2-Gen1-v2.
 
 ## Hardware
 

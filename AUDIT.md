@@ -33,8 +33,9 @@
   the new boot-manager code is in the repo and can be tested via RAM overlay.
 - `nfs-server` is inactive on the live box because no `LABEL=nas` data disk is
   attached. This is expected in the current test topology.
-- `transmission-daemon` and `minidlna` are failed on the live box; inherited from
-  the base image, not caused by the portable root work. Not fixed in this pass.
+- `exim4`, `fail2ban` and `nftables` were failed on the live box and are now
+  disabled in repo staging and on the live system. `transmission-daemon`,
+  `minidlna` and `navidrome` are active after ownership/config fixes.
 - Hardware Pass 2 (second stick, no serial, cold boot) remains unfinished.
 - The planned end-user artifact is a flashable .img (optionally `.7z`) with a
   checksum; it is deferred until the release gate is signed off. No CPU-heavy
@@ -42,7 +43,7 @@
 
 ## Verification
 
-All 19 test scripts pass on `main` at this audit point. Syntax checks and live
+All 22 test scripts pass on `main` at this audit point. Syntax checks and live
 endpoint checks passed for `/`, `/help.html`, `/storage.html`, `/recovery.html`,
 `/cgi-bin/storage.cgi`, `/v3.css`, `/deck.js`, `/signal-field.js`, `/icons.svg`
 and `/status.json`.

@@ -41,7 +41,7 @@ sudo resize2fs /dev/sdX1
 
 ### Option A — offline script on a Linux computer
 
-Download from [the latest release](https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest) the asset and checksum:
+Download from [the v1.0.0 release](https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/tag/v1.0.0) the asset and checksum. Use [releases/latest](https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest) if a newer image is published:
 
 ```sh
 wget https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/download/v1.0.0/wd-release-final-20261118T013725Z.tar.xz
