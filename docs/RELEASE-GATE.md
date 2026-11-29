@@ -7,7 +7,7 @@ until every item below is checked and the user has explicitly approved release.
 
 - Production-ready, newbie-friendly NAS. No serial in normal ownership.
 - Any flash drive with the correct files must boot; no UUID/PARTUUID binding.
-- Golden release should be a single flashable `.img`, optionally `.7z`, with
+- Golden release should be a single flashable .img, optionally `.7z`, with
   checksum. Tarball remains the source rootfs for rebuilds/installer.
 - Two 4 GB disks are attached to the hypervisor for final writing, but writing
   happens only after the checklist is agreed.

@@ -7,7 +7,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 for url in \
   'https://github.com/imathanasia/wd-ex2-gen1-nas-os' \
   'https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest' \
-  'wd-release-final-20261118T013725Z.tar.xz'; do
+  'flashable .img'; do
   grep -q "$url" "$ROOT/rescue/setup/index.html" || fail "setup UI missing $url"
 done
 

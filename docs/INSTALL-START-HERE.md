@@ -7,7 +7,9 @@ manager. If it does not, see `docs/RECOVERY.md`; the first flash is seller-side.
 
 ### Fast path — stream a disk image
 
-Build once on a Linux computer with root rights:
+The end-user artifact is the flashable .img; the tarball is only the source
+rootfs used to build it or feed the web installer. Build once on a Linux
+computer with root rights:
 
 ```sh
 scripts/wd-build-stick-image \

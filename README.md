@@ -15,11 +15,12 @@ systemd. No serial console and no SSH key are needed in normal use.
 
 ## Release image
 
-Download the current release asset
-`wd-release-final-20261118T013725Z.tar.xz` and its `.sha256` from the
+Download the flashable .img and its `.sha256` from the
 [latest release](https://github.com/imathanasia/wd-ex2-gen1-nas-os/releases/latest)
-and verify the digest before use. The golden builder emits the same format
-under a `wd-golden-<stamp>.tar.xz` name.
+and verify the digest before writing it to a USB stick. The current source
+rootfs is published as `wd-release-final-20261118T013725Z.tar.xz` for rebuilds
+and the web installer; the golden builder can emit a flashable .img and an
+optional `.7z` from it.
 
 ## Default credentials — change before exposing
 

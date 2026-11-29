@@ -1,6 +1,7 @@
 # USB install checklist
 
-Use this when preparing a flash drive by hand.
+The preferred end-user artifact is the flashable .img. Use this checklist when
+preparing a drive by hand from the source tarball instead.
 
 ## Target
 

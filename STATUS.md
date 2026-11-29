@@ -19,7 +19,7 @@ The sticks are currently NOT attached to pve (lsblk shows no sdb/sdc).
 Recovery image / installer:
 - The NAND kernel/U-Boot were NOT changed.
 - The recovery/setup web UI in the repo now links directly to the GitHub project,
-  release page, and golden tarball.
+  release page, and the flashable .img (tarball remains the build source).
 - The NAND appliance image itself has NOT been flashed. It will be updated only
   after a RAM overlay boot test and explicit approval.
 
