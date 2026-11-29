@@ -22,7 +22,8 @@ server-side rendering.
 
 ## Start here
 
-- `docs/INSTALL-START-HERE.md` — newbie install and first boot.
+- `docs/INSTALL-START-HERE.md` — newbie install and first boot; includes the
+  one-time JP2 serial wiring, PCB photos and U-Boot steps for a stock box.
 - `docs/START-PL.md` — Polish quick start.
 - `docs/RESCUE.md` — setup mode, backchannel and boot status.
 - `docs/RECOVERY.md` — serial/TFTP last-resort recovery for the seller.

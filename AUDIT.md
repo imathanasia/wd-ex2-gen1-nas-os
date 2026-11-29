@@ -43,7 +43,7 @@
 
 ## Verification
 
-All 29 test scripts pass on `main` at this audit point. Syntax checks and live
+All 30 test scripts pass on `main` at this audit point. Syntax checks and live
 endpoint checks passed for `/`, `/help.html`, `/storage.html`, `/recovery.html`,
 `/cgi-bin/storage.cgi`, `/v3.css`, `/deck.js`, `/signal-field.js`, `/icons.svg`
 and `/status.json`.
@@ -150,3 +150,20 @@ cold booted before final signoff.
   added later without changing the layout.
 - Added `tests/test-readme-gallery.sh` so banner, gallery and every referenced
   screenshot must exist; suite is 29/29.
+
+## First-install serial documentation restored (2026-11-29)
+
+- User pointed out that a stock EX2 Gen1 still needs serial **once** for the
+  first NAND kernel flash, and the previous release had that walkthrough with
+  PCB photos. The current guide had reduced this to "seller-side; see RECOVERY".
+- Restored a complete first-install section in `docs/INSTALL-START-HERE.md`:
+  required hardware, JP2 location, the four tracked reference images
+  (`serial-three-wires.png`, `jp2-location.png`, `gisab-jp2-crop.png`,
+  `jp2-wiring.png`), pinout with pin 3 unconnected, terminal setup on three OSes,
+  `Marvell>>` prompt, one-command-at-a-time TFTP/NAND flash for mtd1 and the
+  fallback slot, and an explicit no-PARTUUID/no-mtd0/no-mtd6 rule.
+- Image credit and Apache-2.0 licence stay in `docs/IMAGE-CREDITS.md`.
+  `RECOVERY.md`, `PRODUCTION-RUNBOOK.md` and `README.md` now agree that serial
+  is a one-time first-install step and only later a last resort.
+- `tests/test-first-install-docs.sh` enforces the section, every image, the
+  credit, the cross-links and the runbook wording. Suite is 30/30.

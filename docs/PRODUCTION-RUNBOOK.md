@@ -99,8 +99,10 @@ Important quirks:
 
 ## 3. Safe serial polarity
 
-Serial is last-resort recovery only. Use a **3.3 V TTL** USB-UART adapter; 5 V
-will damage the board. JP2 is a 5-pin 2.54 mm header.
+Serial is required once to flash the kernel on a stock box; after that it is
+last-resort recovery only. The beginner walkthrough, with JP2 PCB photos and
+terminal setup, is in `docs/INSTALL-START-HERE.md`. Use a **3.3 V TTL**
+USB-UART adapter; 5 V will damage the board. JP2 is a 5-pin 2.54 mm header.
 
 | JP2 pin | Signal | Action |
 |---|---|---|
@@ -308,7 +310,7 @@ sh -n rescue/setup/cgi-bin/install
 sh -n web/api/storage
 ```
 
-On 2026-11-29 all 29 test scripts passed on `main`, and the syntax checks
+On 2026-11-29 all 30 test scripts passed on `main`, and the syntax checks
 returned no output. Results are recorded in `docs/VERIFICATION.md`. Re-run
 this gate after any edit; a new or changed finding must first become a test.
 
