@@ -21,7 +21,7 @@ major minor  #blocks  name
    8       16    3908608 sdb
    8       17    3907584 sdb1
 EOF
-printf 'Personalities : [raid1]\nmd0 : active raid1 sda1[0] sdb1[1]\n' > "$MD"
+printf 'Personalities : [raid1]\nmd0 : active raid1 sda1[0] sdb1[1] [U_]\n' > "$MD"
 : > "$MOUNTS"
 : > "$JOBS"
 
@@ -74,6 +74,8 @@ get "$AUTH"
 echo "$OUT" | grep -q '"disks"' || fail "report missing disks: $OUT"
 echo "$OUT" | grep -q '"raid"' || fail "report missing raid: $OUT"
 echo "$OUT" | grep -q '"free_kib"' || fail "report missing free_kib: $OUT"
+echo "$OUT" | grep -q '"raid":"\[U_' || fail "RAID state not derived from mdstat: $OUT"
+echo "$OUT" | grep -q '"smart":"SMART OK"' || fail "SMART status not reported: $OUT"
 PASS=$((PASS + 1))
 
 post 'action=format-data&device=/dev/sdb' "$AUTH"

@@ -24,6 +24,23 @@ body{font-family:var(--font-ui)}
 .v3nav a:hover,.v3nav button:hover,.v3nav a[aria-current="page"]{color:var(--text);border-color:var(--signal2)}
 .deck-toggle{background:var(--signal)!important;color:#03221d!important;border-color:var(--signal)!important;font-weight:700}
 
+/* launch feedback */
+.launch-status{position:fixed;left:50%;top:64px;transform:translateX(-50%) translateY(-8px);z-index:60;
+  max-width:min(680px,92vw);padding:9px 14px;border-radius:10px;border:1px solid var(--line);
+  background:var(--steel);color:var(--muted);font-size:13px;opacity:0;pointer-events:none;
+  transition:opacity .15s ease,transform .15s ease;box-shadow:0 10px 30px rgb(0 0 0/.25)}
+.launch-status.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.launch-status.starting{border-color:var(--warn);color:var(--warn)}
+.launch-status.ok{border-color:var(--signal2);color:var(--signal)}
+.launch-status.bad{border-color:var(--bad);color:var(--bad)}
+.tile-state{font-size:10px;color:var(--faint);min-height:14px}
+.tile.starting{border-color:var(--warn);position:relative;overflow:hidden}
+.tile.starting::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:35%;background:var(--warn);
+  animation:tile-scan 1.2s linear infinite}
+.tile.ready .tile-state{color:var(--signal)}
+.tile.failed{border-color:var(--bad)}.tile.failed .tile-state{color:var(--bad)}
+@keyframes tile-scan{0%{transform:translateX(-100%)}100%{transform:translateX(390%)}}
+
 /* Operations overview card */
 .ops-card{border-color:color-mix(in srgb,var(--signal2) 55%,var(--line));background:
   linear-gradient(120deg,color-mix(in srgb,var(--signal) 9%,var(--steel)),var(--steel))}

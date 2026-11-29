@@ -43,4 +43,10 @@ grep -q 'stateClass' "$ROOT/web/deck.js" || fail "history does not use state cla
 grep -q 'inactive' "$ROOT/web/deck.js" || fail "inactive services not classified"
 grep -q 'ops-card' "$ROOT/web/v3.css" || fail "ops card styles missing"
 
+grep -q 'id="launch-status"' "$ROOT/web/index.html" || fail "launch status region missing"
+grep -q 'data-launch-unit' "$ROOT/web/index.html" || fail "tiles not marked launchable"
+grep -q 'Starting' "$ROOT/web/index.html" || fail "starting state missing"
+grep -q 'waitForUnit' "$ROOT/web/index.html" || fail "service start polling missing"
+grep -q '.tile.starting' "$ROOT/web/v3.css" || fail "starting animation missing"
+
 echo "PASS: ui v3"
