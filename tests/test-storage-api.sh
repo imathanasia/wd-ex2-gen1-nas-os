@@ -29,6 +29,7 @@ printf 'Personalities : [raid1]\nmd0 : active raid1 sda1[0] sdb1[1] [U_]\n' > "$
 
 cat > "$BIN/smartctl" <<'EOF'
 #!/bin/sh
+[ "${WD_SMARTCTL_FAIL:-0}" = 1 ] && { echo "Permission denied" >&2; exit 1; }
 echo "SMART OK"
 EOF
 chmod +x "$BIN/smartctl"
@@ -41,6 +42,8 @@ export WD_PROC_MDSTAT="$MD"
 export WD_PROC_MOUNTS="$MOUNTS"
 export WD_STORAGE_JOBS="$JOBS"
 export WD_STORAGE_FSTAB="$TMP/fstab"
+export WD_DIAG_JSON="$TMP/diag.json"
+printf '{"disks":[{"dev":"sda","health":"PASSED"}]}\n' > "$WD_DIAG_JSON"
 : > "$WD_STORAGE_FSTAB"
 make_stub() {
   name=$1
@@ -104,6 +107,10 @@ PASS=$((PASS + 1))
 : > "$CALLS"
 post 'action=create-raid1&device=/dev/sdb,/dev/sdc&confirm=ERASE' "$AUTH"
 grep -q '^mdadm .* /dev/sdb /dev/sdc' "$CALLS" || fail "RAID1 arguments not split: $(cat "$CALLS")"
+PASS=$((PASS + 1))
+
+WD_SMARTCTL_FAIL=1 get "$AUTH"
+echo "$OUT" | grep -q '"smart":"PASSED"' || fail "SMART fallback to diag.json failed: $OUT"
 PASS=$((PASS + 1))
 
 echo "PASS: $PASS cases"

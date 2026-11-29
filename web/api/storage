@@ -36,6 +36,11 @@ if [ "$METHOD" = GET ]; then
   case "$FIRST" in
     /dev/*|sd*|md*) SMART=$(smartctl -H -n standby "/dev/$FIRST" 2>/dev/null | tail -n 1) ;;
   esac
+  if [ -z "$SMART" ]; then
+    DIAG=${WD_DIAG_JSON:-/var/www/homer/diag.json}
+    SMART=$(grep -o '"health":"[^"]*"' "$DIAG" 2>/dev/null | head -n 1 | cut -d'"' -f4)
+  fi
+  [ -n "$SMART" ] || SMART=unknown
   printf '{"status":200,"disks":"%s","raid":"%s","free_kib":"%s","smart":"%s"}\n' \
     "$DISKS" "$RAID" "${FREE:-0}" "$SMART"
   exit 0
