@@ -13,6 +13,7 @@ keys/
 *.cmd
 *.img
 build/*.tar.xz*
+build/*.img.xz*
 build/*.7z*
 *.wrapped
 uImage*

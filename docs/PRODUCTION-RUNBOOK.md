@@ -127,10 +127,9 @@ write random MMIO for the power LED; the Gen1 Apollo3G base is unverified.
 ## 4. Host preparation
 
 The build host is a Debian-based Linux machine with root rights. The
-historical build environment was the build host (`build host`, 192.168.1.10, user
-`build`, passwordless `sudo`); the kernel tree was
-`~/wd-build/linux-6.12.117` and artifacts were kept under
-`~/kbuild/`. Reproduce on a clean host as follows.
+historical build environment was a Debian host with passwordless
+`sudo` root; the kernel tree was `~/wd-build/linux-6.12.117` and
+artifacts were kept under `~/kbuild/`. Reproduce on a clean host as follows.
 
 Required tools, grouped by use:
 
@@ -189,9 +188,9 @@ Secret handling:
 
 - Normal OS and rescue use password root login (`root` / `wdnas2026`). No SSH
   key is needed.
-- The build host SSH private key is `~/.ssh/build-host-key`
-  (mode 600). Historical key-based NAS access used `~/.ssh/wd_key`.
-  Never commit or publish either key.
+- Build-host SSH private keys are kept outside the repository (mode 600).
+  Historical key-based NAS access used `~/.ssh/wd_key`.
+  Never commit or publish any key.
 - Golden images strip `/etc/ssh/ssh_host_*`, `/etc/machine-id`,
   `/var/lib/dbus/machine-id`, WireGuard `*.key`, and saved NetworkManager
   connections. The first-boot unit `wd-ssh-hostkeys.service` runs
@@ -506,9 +505,9 @@ data disk was attached; that is expected.
 - The full NAND dump is in `nand-backup/` with `MANIFEST.txt` and SHA-256 for
   mtd0 through mtd6 (dumped 2026-11-16 under the stock 3.2.40 kernel). Keep it
   unchanged.
-- A compressed copy is `build host-backups/wd-nand-backup-2026-11-18.tar.gz`,
-  SHA-256 `3f90814b552357e222432ffb950ae07952ec6e1d6feefcb0060fcd6b999cc39d`.
-  Do not format, recreate, or destroy the datastore or these backups.
+- A compressed copy is kept outside the repository
+  (`wd-nand-backup-2026-11-18.tar.gz`), SHA-256 `3f90814b552357e222432ffb950ae07952ec6e1d6feefcb0060fcd6b999cc39d`.
+  Do not format, recreate, or destroy these backups.
 - Never publish `nand-backup/`, raw keys, MACs, serials, or PARTUUIDs.
 - Data backups use `scripts/wd-backup-usb`, which builds a timestamped tree
   plus source/destination SHA-256 manifests and refuses unsafe devices.

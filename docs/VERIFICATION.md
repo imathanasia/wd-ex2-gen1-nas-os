@@ -129,7 +129,7 @@ production-ready.
 
 ## Pass 3 — resumed-session verification and live UI sync (2026-11-29)
 
-Repository root: `./`, branch `main`.
+Repository root: this checkout, branch `main`.
 
 - Full suite: **30/30** tests pass (`for t in tests/test-*.sh; do sh "$t"; done`).
 - Syntax checks: `appliance-init`, `wd-root-probe`, `wd-boot-status`,

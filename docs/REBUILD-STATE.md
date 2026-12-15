@@ -81,3 +81,63 @@ the release image.
 - Final physical power-down was left to the owner.
 
 Do not treat these as test failures. They are deliberate, owner-approved stops.
+
+## 2026-12-15 addendum — reopened for docs/release only
+
+- Owner authorized: structured research index, then a v2.0.0 release.
+  No device was powered, replugged, or written.
+- `docs/research/` built (snapshot, synthesis, decision ledger D1–D14,
+  sources/link index, process, chips/upstream/method sub-notes). Key mining
+  results: PERST# is the SoC `rstout` pin (not a GPIO); Gen1 MCU is WT69P3
+  (not WT6703) and replies; OpenWrt PR #26584 (Mirror Gen1 = EX2 Gen1
+  hardware) is the upstream counterpart.
+- Q1 posted to OpenWrt PR #26584 (lustmue) as repo owner:
+  https://github.com/openwrt/openwrt/pull/26584#issuecomment-7726354170
+- **EX2-Gen1-v2 (v2.0.0) published** with `wd-golden-20261129T163740Z.tar.xz`
+  + `.sha256` + `.report.txt` assets; release notes link `docs/research/`
+  and flag Hardware Pass 2 as still open. The `.img` digests, rebuild
+  commands, and deleted-artifact record above are unchanged.
+- All 30 tests pass with the index in place.
+
+## 2026-12-15 addendum 2 — flashable image rebuilt and attached compressed
+
+- The deleted 2026-11-29 `.img` was **rebuilt on `build host`**
+  (`build-host`, scratch dir `~/wd-imgbuild`, cleaned up
+  afterwards) from the exact golden tarball:
+
+  ```sh
+  sudo scripts/wd-build-stick-image \
+    --tarball build/wd-golden-20261129T163740Z.tar.xz \
+    --out wd-ex2-release.img --size 3G
+  ```
+
+  Verified before compression: single bootable ext4 partition labelled
+  `rootfs`, staged file count 39487, fstab data mount `LABEL=nas` with
+  `x-systemd.device-timeout=60s`.
+- Rebuilt raw image sha256:
+  `5d4a55b7226ba4b4529be3e8f8ab316031b632628adbd74e40d179f1860f3557`.
+  This differs from the deleted 2026-11-29 image
+  (`02faaf3b39d2c3f5b24c2875dfb7b6f6a01bcfe6beec580c72ab31e23163d784`)
+  because filesystem metadata is nondeterministic between builds; both
+  images contain the same golden rootfs content.
+- Compressed for the GitHub 2 GiB asset limit and attached to
+  EX2-Gen1-v2 (also kept locally, gitignored like the golden tarball):
+
+  ```sh
+  xz -T0 -6 wd-ex2-release.img.xz        # 369,998,648 bytes
+  c47867af73320fc010bdd79ba3022c1b646894796d5b7f0ee918b540f4b20bce  wd-ex2-release.img.xz
+  ```
+
+  To flash: `xz -d wd-ex2-release.img.xz`, verify the raw sha above,
+  write the whole disk, then grow/resize per the section above.
+- Release EX2-Gen1-v2 now has 5 assets: `wd-ex2-release.img.xz` +
+  `.sha256`, golden tarball + `.sha256` + builder report. Hardware
+  Pass 2 (cold boot from a freshly written stick, no serial) is still
+  open and remains the only gate item.
+- Round-2 research (DECISIONS D15–D18 in `docs/research/`): pwrctrl driver
+  matches only `pci1912,0014` (EX2's uPD720202 is `0015`) so a pwrctrl
+  child node cannot probe today; WT69P3 upstream driver pattern audited;
+  Renesas `renesas_usb_fw.mem` embedding recipe prepared (`EXTRA_FIRMWARE`
+  currently empty — verified blob archived in gitignored `imports/renesas/`,
+  see `docs/research/LINK_INDEX.md`); mainline DTS submission needs a binding
+  patch first. No device was powered, replugged, or written.

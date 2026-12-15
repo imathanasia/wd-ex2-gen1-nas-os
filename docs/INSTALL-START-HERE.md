@@ -71,7 +71,8 @@ power on the NAS and press `1` repeatedly at the autoboot prompt to reach
 
 ### Flash the kernel once
 
-From `Marvell>>`, with the TFTP server on `192.168.1.10` and the NAS at
+From `Marvell>>`, with a TFTP server on your LAN (example address
+`192.168.1.10` below — substitute your server's address) and the NAS at
 `192.168.1.22`, send **one command at a time** and wait for each to finish.
 U-Boot queues serial input, so pasting the whole block corrupts commands.
 Use the byte count printed by `tftp` for `<size-hex>`; never guess it.

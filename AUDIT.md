@@ -125,7 +125,7 @@ it is considered done.
 | Reboot / cold boot the NAS | Warm reboot by us; cold boot by owner. |
 | Serial diagnostics | Used read-only via build host `/dev/ttyUSB0`. |
 | Write 128 GB + two 4 GB sticks with the same image | 128 GB written, resized, verified. 4 GB written by owner from LAN-served image; awaiting confirmation. |
-| Serve image over LAN | Done on `192.168.1.10:8123`; server stopped after download. |
+| Serve image over LAN | Done from the build host (`:8123`); server stopped after download. |
 | Push to GitHub | Auth verified, local ahead 33; commit/push awaiting explicit go. |
 | Owner screenshots for GitHub | Pending; live pages ready. |
 | NAND overlay RAM test | Not performed; not required because no NAND flash is planned. |

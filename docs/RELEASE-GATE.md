@@ -38,6 +38,16 @@ until every item below is checked and the user has explicitly approved release.
       golden must be rebuilt with this fix.
 - [x] `.img` builder works with real `sfdisk`/`losetup` and produces a
       verified `.img` + `.7z` (`wd-ex2-release.img`, 2026-11-29).
+- [x] v2.0.0 release published to GitHub as EX2-Gen1-v2 (2026-12-15):
+      golden tarball `wd-golden-20261129T163740Z.tar.xz` + sha256 + builder
+      report, with Hardware Pass 2 flagged open in the release notes.
+- [x] Flashable image rebuilt from the exact golden tarball on `build host`
+      (2026-12-15) and attached compressed as `wd-ex2-release.img.xz`
+      (369,998,648 bytes, sha256
+      `c47867af73320fc010bdd79ba3022c1b646894796d5b7f0ee918b540f4b20bce`;
+      rebuilt raw `.img` sha256 `5d4a55b7…`, digests/rebuild in
+      `docs/REBUILD-STATE.md`). Raw `.img` exceeds GitHub's 2 GiB asset
+      limit, hence `.xz`.
 - [ ] Hardware Pass 2: cold boot from a freshly written stick with no serial.
 - [ ] NAND appliance overlay tested; NAND flash only after explicit approval.
 
@@ -71,6 +81,19 @@ until every item below is checked and the user has explicitly approved release.
 
 - No public EX2 Gen1 PERST/CLKREQ GPIO mapping found. Renesas docs confirm
   PONRSTB/PERSTB sequencing and firmware naming `renesas_usb_fw.mem`.
+  Round-2 sharpening (D15): mainline pwrctrl binding documents
+  `pci1912,0015` (uPD720202) but the driver matches only `0014` — bare
+  PCIe node stays correct for EX2 today.
+- Builtin Renesas xHCI probes before rootfs; current config has
+  `CONFIG_EXTRA_FIRMWARE=""` (D17). The `renesas_usb_fw.mem` blob
+  (13,012 B, `0x55aa`, sha256 `177560c2…`) is now obtained and verified
+  locally (Renesas package via AUR `upd72020x-fw`; not in linux-firmware
+  or Debian — D19) and kept gitignored under `imports/renesas/`.
+  Embedding it + kernel rebuild is prepared but not applied.
+  `CONFIG_USB_UAS` is likewise unset (storage path still works).
+- Mainline DTS submission is two patches (D18): binding enum
+  `wd,my-cloud-ex2` addition first, then the DTS; `nand-keep-config`
+  needs no binding work. Hold until owner approves mailing-list sends.
 - Same-SoC Buffalo LS421DE needs MPP56/60 PCIe pinmux; EX2 uses those for
   SATA power/UART, so do not apply blindly.
 - External initramfs overlay via U-Boot `bootm kernel ramdisk` is viable and

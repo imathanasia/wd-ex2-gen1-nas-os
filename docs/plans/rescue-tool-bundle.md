@@ -15,7 +15,7 @@
 - TFTP/RAM boot test MUST pass before any mtd3 erase/write.
 - Rescue stays read-only: no RAID assembly, no member mounts, SMART with `-n standby`, no automated fsck repair, no HTTP write endpoints.
 - No private SSH keys in tracked files; Dropbear server host keys stay runtime-generated (`dropbear -R`).
-- Inventory: build host `build-host` (key `~/.ssh/build-host-key`, NOPASSWD sudo); NAS `root@192.168.1.22` via build host jump with `~/.ssh/wd_key`. Kernel tree `~/wd-build/linux-6.12.117`; TFTP root `/tmp/wd_boot/boot/`; rescue scaffolding `./rescue/`.
+- Inventory: build host with NOPASSWD sudo and its own SSH key (kept outside the repo); NAS `root@192.168.1.22` reached via the build host with `~/.ssh/wd_key`. Kernel tree `~/wd-build/linux-6.12.117`; TFTP root `/tmp/wd_boot/boot/`; rescue scaffolding in `rescue/`.
 - mtd3 rescue slot: `nand erase 0xf00000 0x700000`; boot `nand read 0xa00000 0xf00000 <size>; bootm 0xa00000`. Current image size `0x6be58a` (may change — always use the fresh `mkimage` size).
 
 ## Review Focus

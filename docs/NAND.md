@@ -123,7 +123,7 @@ produced a one-byte first-byte shift on this setup. See RECOVERY.md.
 ```
 cat /proc/mtd
 nanddump --omitoob -f /tmp/mtd1.bin /dev/mtd1
-cmp -n <uImage-size> /root/uImage-6.12.117-wdnas-final /tmp/mtd1.bin
+cmp -n <uImage-size> uImage-6.12.117-wdnas-final /tmp/mtd1.bin
 ```
 
 Verify partitions before any write. Keep `nand-backup/` and the stock mtd1/uRamdisk.
@@ -166,4 +166,4 @@ ramdisk) and the wrong change bricks the boot path. “More usable space” come
 mtd3 + mtd2 for rescue/data, not from resizing the boot partitions.
 
 Reverse engineering is not the blocker: the partition map and chips are known; the Linux
-NAND issue is the DTS node (`nand-controller@d0000` + child `nand@0`). 
+NAND issue is the DTS node (`nand-controller@d0000` + child `nand@0`).
